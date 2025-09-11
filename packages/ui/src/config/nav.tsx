@@ -1,36 +1,44 @@
 "use client";
+
 import {
   FolderKanban,
   CalendarDays,
   Users,
   FileText,
   BarChart3,
-  Settings,
+  Settings as SettingsIcon,
   LayoutDashboard,
 } from "lucide-react";
 import type { IconType, NavItem } from "../lib/types";
 
-export const defaultNav: NavItem[] = [
+/** شكل داتا بسيط تقدر تستبدله لاحقًا بـ API */
+type DataNavItem = {
+  section?: string;
+  title: string;
+  href: string;
+  icon?: IconType;
+  badge?: number | string;
+  children?: DataNavItem[];
+};
+
+const data: DataNavItem[] = [
   {
     section: "Overview",
     title: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard as IconType,
-    
   },
-    {
+  {
     section: "Overview",
-    title: "Dashboard",
-    href: "/dashboard",
+    title: "HR",
+    href: "/hr",
     icon: LayoutDashboard as IconType,
-    
   },
-    {
+  {
     section: "Overview",
     title: "test",
-    href: "/dashboard",
+    href: "/test",
     icon: LayoutDashboard as IconType,
-    
   },
   {
     section: "Project",
@@ -68,8 +76,23 @@ export const defaultNav: NavItem[] = [
       {
         title: "Settings",
         href: "/project/settings",
-        icon: Settings as IconType,
+        icon: SettingsIcon as IconType,
       },
     ],
   },
 ];
+
+/** محوّل من شكل الداتا إلى NavItem (Recursive) */
+function toNavItem(d: DataNavItem): NavItem {
+  return {
+    section: d.section,
+    title: d.title,
+    href: d.href,
+    icon: d.icon,
+    badge: d.badge,
+    children: d.children?.map(toNavItem),
+  };
+}
+
+/** ده اللي بتستعمله في <AppShell nav={defaultNav} /> */
+export const defaultNav: NavItem[] = data.map(toNavItem);
