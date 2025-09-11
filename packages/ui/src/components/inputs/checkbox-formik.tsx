@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { useField } from "formik";
+import { Checkbox } from "@/components/ui/checkbox"; // ← مسار Shadcn Checkbox
 
 type CheckboxFormikProps = {
   name: string;
@@ -9,17 +10,21 @@ type CheckboxFormikProps = {
   className?: string;
 };
 
-export function CheckboxFormik({ name, label, disabled = false, className = "" }: CheckboxFormikProps) {
-  const [field, meta] = useField({ name, type: "checkbox" });
+export function CheckboxFormik({
+  name,
+  label,
+  disabled = false,
+  className = "",
+}: CheckboxFormikProps) {
+  const [field, meta, helpers] = useField({ name, type: "checkbox" });
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <input
-        type="checkbox"
-        {...field}
+      <Checkbox
         id={name}
         disabled={disabled}
-        className="w-5 h-5 rounded border-gray-300 focus:ring-2 focus:ring-blue-500 text-blue-600"
+        checked={field.value}
+        onCheckedChange={(checked) => helpers.setValue(checked)}
       />
       <label htmlFor={name} className="select-none">
         {label}
