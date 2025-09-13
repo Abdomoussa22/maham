@@ -21,6 +21,7 @@
     "clean": "turbo run clean && git clean -fdX"
   },
   "devDependencies": {
+    "@module-federation/nextjs-mf": "^8.8.41",
     "eslint": "^9.11.0",
     "eslint-config-prettier": "^9.1.0",
     "prettier": "^3.3.3",
