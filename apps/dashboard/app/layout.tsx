@@ -1,5 +1,29 @@
-import './globals.css';
-import type { Metadata } from 'next';
-import React from 'react';
-export const metadata: Metadata = { title: 'dashboard', description: 'dashboard app' };
-export default function RootLayout({ children }: { children: React.ReactNode }) { return (<html lang='en'><body>{children}</body></html>); }
+import type { Metadata } from "next";
+import { ThemeProvider } from "next-themes";
+import "./globals.css";
+import ThemeSync from "./theme-sync";
+
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          storageKey="maham-theme"
+        >
+          <ThemeSync />
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
