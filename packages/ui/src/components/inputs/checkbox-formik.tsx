@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { useField } from "formik";
-import { Checkbox } from "@/components/ui/checkbox"; // ← مسار Shadcn Checkbox
+import { Checkbox } from "../../../components/ui/checkbox"; // ← مسار Shadcn Checkbox
 
 type CheckboxFormikProps = {
   name: string;
