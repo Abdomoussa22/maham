@@ -64,3 +64,73 @@
   .dark:root[data-brand="violet"] { --primary: 262 83% 60%; --primary-foreground: 210 40% 98%; }
 }
 
+/* === Layout engine (Isomorphic-like) ===================================== */
+@layer base {
+  :root {
+    --sidebar-width: 18rem;      /* default = w-72 */
+    --navbar-height: 3.5rem;     /* default = h-14 */
+    --navbar-radius: 0.75rem;    /* rounded-xl */
+  }
+}
+
+/* كلاسين ثابتين نستهدفهم من أي مكان */
+@layer components {
+  .app-sidebar { width: var(--sidebar-width); }
+  .app-navbar  { height: var(--navbar-height); }
+}
+
+/* =============[ ستة Layouts ]================ */
+/* 1) hydrogen (الافتراضي – زي الحالي) */
+@layer base {
+  :root[data-layout="hydrogen"] {
+    --sidebar-width: 18rem;
+    --navbar-height: 3.5rem;
+  }
+}
+
+/* 2) helium: أصغر شوية */
+@layer base {
+  :root[data-layout="helium"] {
+    --sidebar-width: 16rem;      /* w-64 */
+    --navbar-height: 3.25rem;
+  }
+}
+
+/* 3) lithium: Navbar محدد بحد سفلي */
+@layer components {
+  :root[data-layout="lithium"] .app-navbar { border-bottom-width: 1px; }
+}
+
+/* 4) beryllium: Navbar “عائم” بحواف وظل خفيف */
+@layer components {
+  :root[data-layout="beryllium"] .app-navbar {
+    position: sticky;
+    top: .5rem;
+    border-radius: var(--navbar-radius);
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 10px 25px -10px rgba(0,0,0,.15);
+  }
+}
+
+/* 5) boron: Sidebar على شكل Rail (أيقونات فقط) */
+@layer base {
+  :root[data-layout="boron"] { --sidebar-width: 5.5rem; } /* ~ w-22 */
+}
+@layer components {
+  :root[data-layout="boron"] .app-sidebar .nav-text  { display: none; }
+  :root[data-layout="boron"] .app-sidebar .nav-badge { display: none; }
+  :root[data-layout="boron"] .app-sidebar .nav-item {
+    justify-content: center;
+    padding-left: .5rem; padding-right: .5rem;
+  }
+}
+
+/* 6) carbon: Navbar أنحف + Sidebar أضيق */
+@layer base {
+  :root[data-layout="carbon"] {
+    --sidebar-width: 14rem;      /* w-56 */
+    --navbar-height: 3rem;       /* h-12 */
+  }
+}
+

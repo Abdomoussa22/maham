@@ -25,7 +25,7 @@ export default function Navbar({
   onSignOut,
 }: Props) {
   return (
-    <header className="sticky top-0 z-30 h-14 w-full  bg-background/80 backdrop-blur">
+    <header className="app-navbar sticky top-0 z-30 h-14 w-full  bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-full max-w-screen-2xl items-center gap-2 px-3">
         {/* يسار: أزرار الموبايل */}
         <button

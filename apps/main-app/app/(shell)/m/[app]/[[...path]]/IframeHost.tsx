@@ -31,7 +31,10 @@ export default function IframeHost({ app, src }: Props) {
 
     // راقب تغيّرات الـ class/attributes على <html>
     const mo = new MutationObserver(sendTheme);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "dir", "data-brand"] });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "dir", "data-brand"],
+    });
 
     // لو الميكرو-أب طلب الثيم
     const onMsg = (e: MessageEvent) => {

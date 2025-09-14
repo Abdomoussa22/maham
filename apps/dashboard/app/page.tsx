@@ -3,7 +3,7 @@ import { Button } from "@maham/ui";
 export default function Page() {
   return (
     <main className="p-8 space-y-4">
-      <h1 className="text-2xl font-semibold">dashboard-App</h1>
+      <h1 className="text-2xl font-semibold">dashboard</h1>
       <div className="flex gap-3 flex-wrap">
         <Button>Default</Button>
         <Button variant="secondary">Secondary</Button>

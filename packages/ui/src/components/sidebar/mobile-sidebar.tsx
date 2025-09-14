@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import type { NavItem } from "../lib/types";
+import type { NavItem } from "../../lib/types";
 import { NavLink } from "./nav-link";
 import Link from "next/link";
 import { Dialog, Transition } from "@headlessui/react";
