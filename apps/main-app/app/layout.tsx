@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@maham/theme/src/styles.css";
 import "./globals.css";
-import { AppShell, cn, defaultNav } from "@maham/ui"; // ← عدّل الاسم لو مختلف
+// import { AppShell, cn, defaultNav } from "@maham/ui"; 
 import { ThemeProvider } from "@maham/theme/src/providers/theme-provider";
 import Script from "next/script";
 
@@ -31,10 +31,9 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={cn("min-h-screen bg-background text-foreground antialiased")}
       >
         <ThemeProvider>
-          <AppShell nav={defaultNav}>{children}</AppShell>
+         {children}
         </ThemeProvider>
       </body>
     </html>

@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { PiArrowRightBold } from 'react-icons/pi';
 import { Text } from 'rizzui';
-import { signUpSchema } from '../../utils/validators/signup.schema.ts';
-import { Button } from '../button.tsx';
+import { signUpSchema } from '../../utils/validators/signup.schema';
+import { Button } from '../button';
 import { FormikForm } from '../forms/formik-form'; // ✅ using your wrapper
 import { TextBoxFormik } from '../inputs/TextBoxFormik';
 import { CheckboxFormik } from '../inputs/checkbox-formik';
@@ -119,7 +119,7 @@ export default function SignUpForm() {
       <Text className='mt-6 text-center leading-loose text-gray-500 lg:mt-8 lg:text-start'>
         {'Don’t have an account?'}{' '}
         <Link
-          href='/auth/login'
+          href='/login'
           className='font-semibold text-gray-700 transition-colors hover:text-blue'
         >
           Sign In

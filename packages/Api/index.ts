@@ -9,7 +9,10 @@ export const generateQrcode = async (params?: any) => {
 // Login
 export const loginApi = async (payload: any) => {
   const { data } = await api.post('/login', payload);
+  console.log(data);
+  
   return data;
+  
 };
 
 export { api };

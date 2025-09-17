@@ -1,6 +1,6 @@
-import AuthWrapperOne from '../../../../packages/auth/Layout/auth-wraper-one.tsx';
-import ForgetForm from '../../../../packages/ui/src/components/forms/ForgetPassword.tsx';
-import UnderlineShape from '../../../../packages/ui/src/shapes/underline.tsx';
+import AuthWrapperOne from '../../../../packages/auth/Layout/auth-wraper-one';
+import ForgetForm from '../../../../packages/ui/src/components/forms/ForgetPassword';
+import UnderlineShape from '../../../../packages/ui/src/shapes/underline';
 
 export default function ForgetPassword() {
   return (
