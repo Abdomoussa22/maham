@@ -1,0 +1,7 @@
+@import "../../../packages/theme/src/styles.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ✅ لو عندك ملف ستايلات مشترك فيه :root / .dark / [data-brand] */
+
