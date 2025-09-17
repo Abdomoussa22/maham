@@ -11,4 +11,15 @@ export type { SearchEntry } from './types/search';
 export { CommandSearchModal } from './components/search/command-search-modal';
 export type { CommandSearchModalProps } from './components/search/command-search-modal';
 export { default as Navbar } from './components/navbar';
-
+export { StatsCard } from "./components/stats/StatsCard";
+export type { StatsCardProps } from "./components/stats/StatsCard";
+export { PercentRing } from "./components/stats/PercentRing";
+export type { PercentRingProps } from "./components/stats/PercentRing";
+export { default as DashboardHero } from "./components/hero/DashboardHero";
+export type { DashboardHeroProps } from "./components/hero/DashboardHero";
+export { StackedBarCard } from "./components/charts/StackedBarCard";
+export type { StackedBarCardProps, SeriesDef } from "./components/charts/StackedBarCard";
+export { DonutRing } from "./components/stats/DonutRing";
+export type { DonutRingProps } from "./components/stats/DonutRing";
+export { DonutUsageCard } from "./components/charts/DonutUsageCard";
+export type { DonutUsageCardProps } from "./components/charts/DonutUsageCard";

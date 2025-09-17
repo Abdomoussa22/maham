@@ -12,7 +12,7 @@
     --popover-foreground: 222.2 47.4% 11.2%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 47.4% 11.2%;
-    --border: 214.3 31.8% 91.4%;
+    --border: 0 0% 0% / 0.08;
     --input: 214.3 31.8% 91.4%;
     --primary: 222.2 47.4% 11.2%;
     --primary-foreground: 210 40% 98%;
@@ -35,7 +35,7 @@
     --popover-foreground: 210 40% 98%;
     --card: 222.2 84% 4.9%;
     --card-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
+     --border: 0 0% 100% / 0.10;
     --input: 217.2 32.6% 17.5%;
     --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
@@ -47,36 +47,68 @@
     --destructive-foreground: 210 40% 98%;
     --ring: 217.2 32.6% 17.5%;
   }
-  * { @apply border-border; }
-  body { @apply bg-background text-foreground; }
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }
 /* === Brand colors applied globally via :root[data-brand] === */
 @layer base {
-  :root[data-brand="blue"]   { --primary: 221 83% 53%;  --primary-foreground: 210 40% 98%; }
-  :root[data-brand="black"]  { --primary: 222.2 47.4% 11.2%; --primary-foreground: 210 40% 98%; }
-  :root[data-brand="teal"]   { --primary: 174 60% 40%;  --primary-foreground: 210 40% 98%; }
-  :root[data-brand="violet"] { --primary: 262 83% 58%;  --primary-foreground: 210 40% 98%; }
-  :root[data-brand="rose"]   { --primary: 346 77% 49%;  --primary-foreground: 210 40% 98%; }
-  :root[data-brand="yellow"] { --primary: 45 93% 47%;   --primary-foreground: 25 5% 12%; }
+  :root[data-brand="blue"] {
+    --primary: 221 83% 53%;
+    --primary-foreground: 210 40% 98%;
+  }
+  :root[data-brand="black"] {
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+  }
+  :root[data-brand="teal"] {
+    --primary: 174 60% 40%;
+    --primary-foreground: 210 40% 98%;
+  }
+  :root[data-brand="violet"] {
+    --primary: 262 83% 58%;
+    --primary-foreground: 210 40% 98%;
+  }
+  :root[data-brand="rose"] {
+    --primary: 346 77% 49%;
+    --primary-foreground: 210 40% 98%;
+  }
+  :root[data-brand="yellow"] {
+    --primary: 45 93% 47%;
+    --primary-foreground: 25 5% 12%;
+  }
 
   /* (اختياري) ضبط درجات خاصّة في الوضع الداكن لكل براند */
-  .dark:root[data-brand="yellow"] { --primary: 45 93% 52%; --primary-foreground: 25 5% 12%; }
-  .dark:root[data-brand="violet"] { --primary: 262 83% 60%; --primary-foreground: 210 40% 98%; }
+  .dark:root[data-brand="yellow"] {
+    --primary: 45 93% 52%;
+    --primary-foreground: 25 5% 12%;
+  }
+  .dark:root[data-brand="violet"] {
+    --primary: 262 83% 60%;
+    --primary-foreground: 210 40% 98%;
+  }
 }
 
 /* === Layout engine (Isomorphic-like) ===================================== */
 @layer base {
   :root {
-    --sidebar-width: 18rem;      /* default = w-72 */
-    --navbar-height: 3.5rem;     /* default = h-14 */
-    --navbar-radius: 0.75rem;    /* rounded-xl */
+    --sidebar-width: 18rem; /* default = w-72 */
+    --navbar-height: 3.5rem; /* default = h-14 */
+    --navbar-radius: 0.75rem; /* rounded-xl */
   }
 }
 
 /* كلاسين ثابتين نستهدفهم من أي مكان */
 @layer components {
-  .app-sidebar { width: var(--sidebar-width); }
-  .app-navbar  { height: var(--navbar-height); }
+  .app-sidebar {
+    width: var(--sidebar-width);
+  }
+  .app-navbar {
+    height: var(--navbar-height);
+  }
 }
 
 /* =============[ ستة Layouts ]================ */
@@ -91,46 +123,54 @@
 /* 2) helium: أصغر شوية */
 @layer base {
   :root[data-layout="helium"] {
-    --sidebar-width: 16rem;      /* w-64 */
+    --sidebar-width: 16rem; /* w-64 */
     --navbar-height: 3.25rem;
   }
 }
 
 /* 3) lithium: Navbar محدد بحد سفلي */
 @layer components {
-  :root[data-layout="lithium"] .app-navbar { border-bottom-width: 1px; }
+  :root[data-layout="lithium"] .app-navbar {
+    border-bottom-width: 1px;
+  }
 }
 
 /* 4) beryllium: Navbar “عائم” بحواف وظل خفيف */
 @layer components {
   :root[data-layout="beryllium"] .app-navbar {
     position: sticky;
-    top: .5rem;
+    top: 0.5rem;
     border-radius: var(--navbar-radius);
     background-color: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    box-shadow: 0 10px 25px -10px rgba(0,0,0,.15);
+    box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.15);
   }
 }
 
 /* 5) boron: Sidebar على شكل Rail (أيقونات فقط) */
 @layer base {
-  :root[data-layout="boron"] { --sidebar-width: 5.5rem; } /* ~ w-22 */
+  :root[data-layout="boron"] {
+    --sidebar-width: 5.5rem;
+  } /* ~ w-22 */
 }
 @layer components {
-  :root[data-layout="boron"] .app-sidebar .nav-text  { display: none; }
-  :root[data-layout="boron"] .app-sidebar .nav-badge { display: none; }
+  :root[data-layout="boron"] .app-sidebar .nav-text {
+    display: none;
+  }
+  :root[data-layout="boron"] .app-sidebar .nav-badge {
+    display: none;
+  }
   :root[data-layout="boron"] .app-sidebar .nav-item {
     justify-content: center;
-    padding-left: .5rem; padding-right: .5rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 }
 
 /* 6) carbon: Navbar أنحف + Sidebar أضيق */
 @layer base {
   :root[data-layout="carbon"] {
-    --sidebar-width: 14rem;      /* w-56 */
-    --navbar-height: 3rem;       /* h-12 */
+    --sidebar-width: 14rem; /* w-56 */
+    --navbar-height: 3rem; /* h-12 */
   }
 }
-

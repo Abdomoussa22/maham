@@ -1,20 +1,32 @@
 import React from "react";
-import { Button } from "@maham/ui";
+import { Button, DashboardHero } from "@maham/ui";
+import DashboardSection from "./(sections)/DashboardSection";
+import TopStats from "components/TopStats";
+import { Activity } from "lucide-react";
+import StorageSection from "components/StorageSection";
 export default function Page() {
   return (
-    <main className="p-8 space-y-4">
-      <h1 className="text-2xl font-semibold">dashboard</h1>
-      <div className="flex gap-3 flex-wrap">
-        <Button>Default</Button>
-        <Button variant="secondary">Secondary</Button>
-        <Button variant="destructive">Destructive</Button>
-        <Button variant="outline">Outline</Button>
-        <Button variant="link">Link</Button>
-        <Button size="sm">Small</Button>
-        <Button size="lg">Large</Button>
-        <Button size="icon" aria-label="icon only">
-          🔘
-        </Button>
+    <main className="p-4 sm:p-6">
+      {/* hero */}
+      <div className="hero mb-8">
+        <DashboardHero
+          title={<>Dashboard</>}
+          subtitle={
+            <>
+              <span className="text-primary font-medium">Overview</span> of your
+              Overview of your key metrics and activities.
+            </>
+          }
+          icon={<Activity className="h-4 w-4" />}
+        />
+      </div>
+      {/* cards */}
+      <div className="cards">
+      <TopStats />
+      {/* charts */}
+      <div className="charts mt-8">
+        <StorageSection />
+      </div>
       </div>
     </main>
   );
