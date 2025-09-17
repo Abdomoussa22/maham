@@ -40,7 +40,7 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
       {/* رأس الشريط */}
       <div className="flex h-14 items-center px-4">
         <div className="text-base font-semibold">
-          <Link href="/">Maham</Link>
+          <Link href="/dashboard">Maham</Link>
         </div>
       </div>
 

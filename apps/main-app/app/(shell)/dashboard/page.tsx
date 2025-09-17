@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import * as Yup from "yup";
-import { Button1 } from "../../../../packages/ui/src/components/buttons/button";
-import { StatsCard } from "../../../../packages/ui/src/components/cards/stats-card";
-import { TextBoxFormik } from "../../../../packages/ui/src/components/inputs/TextBoxFormik";
-import { FormikModal } from "../../../../packages/ui/src/components/modals/formik-modal";
+import { Button1 } from "../../../../../packages/ui/src/components/buttons/button";
+import { StatsCard } from "../../../../../packages/ui/src/components/cards/stats-card";
+import { TextBoxFormik } from "../../../../../packages/ui/src/components/inputs/TextBoxFormik";
+import { FormikModal } from "../../../../../packages/ui/src/components/modals/formik-modal";
 
 export default function Page() {
   const [isOpen, setIsOpen] = useState(false);
