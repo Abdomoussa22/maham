@@ -8,7 +8,7 @@ const Login = () => {
       <Link href="/login">
         <Button>Login</Button>
       </Link>
-      <Link href="/dashboard">
+      <Link href="/m/dashboard">
         <Button>Get Start</Button>
       </Link>
     </div>
