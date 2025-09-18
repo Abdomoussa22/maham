@@ -49,6 +49,12 @@ const data = [
     app: "hr",
     icon: Users2 as IconType,
   },
+    {
+    section: "Overview",
+    title: "Boulevard",
+    app: "boulevard",
+    icon: Users2 as IconType,
+  },
   {
     section: "Project",
     title: "Project",

@@ -23,3 +23,5 @@ export { DonutRing } from "./components/stats/DonutRing";
 export type { DonutRingProps } from "./components/stats/DonutRing";
 export { DonutUsageCard } from "./components/charts/DonutUsageCard";
 export type { DonutUsageCardProps } from "./components/charts/DonutUsageCard";
+export { TabsPro } from "./components/navigation/TabsPro";
+export type { TabsProProps, TabItem } from "./components/navigation/TabsPro";

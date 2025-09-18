@@ -43,7 +43,7 @@ export function Tabs({
   return (
     <div className={`flex flex-col w-full ${className}`}>
       {/* Headers */}
-      <div className={cn("relative border-b border-gray-300 dark:border-gray-600 w-full")}>
+      <div className={cn("relative border-b border w-full")}>
         <div className="flex overflow-x-auto">
           {tabs.map((tab, index) => (
             <button

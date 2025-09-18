@@ -8,7 +8,7 @@ interface SkeletonProps {
 }
 
 const BaseSkeleton = ({ className }: { className?: string }) => (
-  <div className={cn('animate-pulse rounded-md bg-gray-200', className)} />
+<div className={cn('animate-pulse rounded-md bg-gray-200', className)} />
 )
 
 const Skeleton: React.FC<SkeletonProps> = ({ type = 'page' }) => {

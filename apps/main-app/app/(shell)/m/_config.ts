@@ -3,6 +3,7 @@ export const MICRO_APPS = {
   dashboard: {origin: process.env.NEXT_PUBLIC_DASHBOARD_ORIGIN ?? "http://127.0.0.1:3001",},
   hr: { origin: process.env.NEXT_PUBLIC_HR_ORIGIN ?? "http://127.0.0.1:3002" },
  executiveDashboard: { origin: process.env.NEXT_PUBLIC_HR_ORIGIN ?? "http://127.0.0.1:3004" },
+ boulevard: { origin: process.env.NEXT_PUBLIC_HR_ORIGIN ?? "http://127.0.0.1:3005" },
   // زوّد غيرهم بحرية
 } as const;
 

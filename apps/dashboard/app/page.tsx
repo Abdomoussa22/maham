@@ -17,7 +17,7 @@ export default function Page() {
               Overview of your key metrics and activities.
             </>
           }
-          icon={<Activity className="h-4 w-4" />}
+          icon={<Activity className="h-5 w-5" />}
         />
       </div>
       {/* cards */}

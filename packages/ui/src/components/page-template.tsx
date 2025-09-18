@@ -15,12 +15,12 @@ export default function PageTemplate({
   children,
 }: PageTemplateProps) {
   return (
-    <div className="min-h-screen w-full bg-gray-50 p-4">
+    <div className="min-h-screen w-full text-primary-forgraund p-4">
   {/* الهيدر */}
   <div className="flex items-center gap-4 mb-6">
     {/* أيقونة أو صورة */}
     <div className="flex-shrink-0">
-      <Icon className="text-blue-600 text-4xl" />
+      <Icon className="text-primary-forgrauond text-4xl" />
       {/* أو صورة */}
       {/* <img src="/logo.png" alt="Logo" className="w-16 h-16" /> */}
     </div>
