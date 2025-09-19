@@ -1,99 +1,3 @@
-// import React from "react";
-// import { Button, DashboardHero } from "@maham/ui";
-// import PageTemplate from "../../../packages/ui/src/components/page-template";
-// import { Tabs } from "../../../packages/ui/src/components/tabs";
-// import { FaHome, FaUser, FaCog, FaTasks } from "react-icons/fa";
-// import Sessions from "./management/sessions";
-// import { Users2 } from "lucide-react";
-
-// export default function Page() {
-//   const tabs = [
-//     {
-//       label: "ادارة البوليفارد",
-//       icon: <FaHome />,
-//       subTabs: [
-//         { label: "المواسم", content: <Sessions /> },
-//         { label: "ادارة المناطق", content: <div>ادارة المناطق</div> },
-//         { label: "ادارة المحلات", content: <div>ادارة المحلات</div> },
-//         { label: "مدير العرض العام", content: <div>مدير العرض العام</div> },
-//       ],
-//       content: <div>ادارة البوليفارد</div>, // محتوى افتراضي إذا لم تختار فرعية
-//     },
-//     {
-//       label: "تسويق البوليفارد",
-//       icon: <FaUser />,
-//       subTabs: [
-//         {
-//           label: "التحليلات والتقارير",
-//           content: <div>التحليلات والتقارير</div>,
-//         },
-//         {
-//           label: "ادارة العملاء المحتملين",
-//           content: <div>ادارة العملاء المحتملين</div>,
-//         },
-//         {
-//           label: "تتبع مصادر العملاء المحتملين",
-//           content: <div>تتبع مصادر العملاء المحتملين</div>,
-//         },
-//         { label: "ادارة العملاء", content: <div>ادارة العملاء</div> },
-//         {
-//           label: "الامتثال والمستندات",
-//           content: <div>الامتثال والمستندات</div>,
-//         },
-//         { label: "اداء الفريق", content: <div>اداء الفريق</div> },
-//         { label: "جدولة الاجتماعات", content: <div>جدولة الاجتماعات</div> },
-//       ],
-//       content: <div>تسويق البوليفارد</div>,
-//     },
-//     {
-//       label: "القسم القانوني",
-//       icon: <FaCog />,
-//       subTabs: [
-//         { label: "عقود الايجار", content: <div>عقود الايجار</div> },
-//         { label: "ملفات الشركاء", content: <div>ملفات الشركاء</div> },
-//         { label: "عقود الشركاء", content: <div>عقود الشركاء</div> },
-//         { label: "مدير العرض العام", content: <div>مدير العرض العام</div> },
-//       ],
-//       content: <div>القسم القانوني</div>,
-//     },
-//     {
-//       label: "عمليات البوليفارد",
-//       icon: <FaTasks />,
-//       subTabs: [
-//         { label: "تخطيط العمليات", content: <div>تخطيط العمليات</div> },
-//         { label: "ادارة المهام", content: <div>ادارة المهام</div> },
-//         { label: "ادارة المراحل", content: <div>ادارة المراحل</div> },
-//       ],
-//       content: <div>عمليات البوليفارد</div>,
-//     },
-//   ];
-//   return (
-//     <main className="p-4 sm:p-6">
-//       {/* hero */}
-//       <div className="hero mb-8">
-//         <DashboardHero
-//           title={<>Boulevard Management</>}
-//           subtitle={
-//             <>
-//               <span>
-//                 {" "}
-//                 Comprehensive management system for Boulevard operations and
-//                 services.
-//               </span>
-//             </>
-//           }
-//           icon={
-//             <Users2 className="h-4 w-4 bg-transparent text-primary-foreground" />
-//           }
-//         />
-//       </div>
-//       <div className="w-full  mx-auto ">
-//         <Tabs tabs={tabs} defaultIndex={0} />
-//       </div>
-//     </main>
-//   );
-// }
-
 import * as React from "react";
 import PageHeader from "../components/PageHeader";
 import Sessions from "./management/sessions";
@@ -136,7 +40,8 @@ export default function Page() {
       subTitle: "Comprehensive space rental management for zones and shops.",
       content: <div />,
     },
-    {label: "Boulevard Markting",
+    {
+      label: "Boulevard Markting",
       icon: <LayoutList className="h-4 w-4" />,
       subTabs: [
         {
@@ -207,7 +112,8 @@ export default function Page() {
         "Comprehensive marketing management for lead generation and client engagement.",
       content: <div />,
     },
-    { label: "Legal Department",
+    {
+      label: "Legal Department",
       icon: <UserCog className="h-4 w-4" />,
       subTabs: [
         {
@@ -221,16 +127,14 @@ export default function Page() {
         {
           label: "Partner Files",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-             Partner Files
-            </div>
+            <div className="rounded-2xl border bg-card p-4">Partner Files</div>
           ),
         },
         {
           label: "Partner Contracts",
           content: (
             <div className="rounded-2xl border bg-card p-4">
-             Partner Contracts
+              Partner Contracts
             </div>
           ),
         },
@@ -238,7 +142,7 @@ export default function Page() {
           label: "Public Showcase Manager",
           content: (
             <div className="rounded-2xl border bg-card p-4">
-             Public Showcase Manager
+              Public Showcase Manager
             </div>
           ),
         },
@@ -247,7 +151,8 @@ export default function Page() {
       subTitle: "Comprehensive space rental management for zones and shops.",
       content: <div />,
     },
-    { label: "Boulevard Operations",
+    {
+      label: "Boulevard Operations",
       icon: <Settings2 className="h-4 w-4" />,
       subTabs: [
         {
@@ -262,7 +167,7 @@ export default function Page() {
           label: "Task Management",
           content: (
             <div className="rounded-2xl border bg-card p-4">
-             Task Management
+              Task Management
             </div>
           ),
         },
@@ -270,16 +175,16 @@ export default function Page() {
           label: "Stage Management",
           content: (
             <div className="rounded-2xl border bg-card p-4">
-            Stage Management
+              Stage Management
             </div>
           ),
         },
       ],
       mainTitle: "Boulevard Operations",
-      subTitle: "Comprehensive operations management for planning, tasks, and stages.",
-      content: <div />
+      subTitle:
+        "Comprehensive operations management for planning, tasks, and stages.",
+      content: <div />,
     },
-
   ];
 
   return (

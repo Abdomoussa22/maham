@@ -51,9 +51,9 @@ const data = [
   },
     {
     section: "Overview",
-    title: "Boulevard",
+    title: "Boulevard Management",
     app: "boulevard",
-    icon: Users2 as IconType,
+    icon: Building as IconType,
   },
   {
     section: "Project",
