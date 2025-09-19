@@ -95,10 +95,25 @@
 // }
 
 import * as React from "react";
-import PageHeader from "../components/PageHeader";
 import Sessions from "./management/sessions";
 import { TabsPro, TabItem } from "@maham/ui";
 import { Home, UserCog, Settings2, LayoutList } from "lucide-react";
+import ZoneManagement from "./components/ZoneManagement";
+import ShopManagement from "./components/ShopManagement";
+import PublicShowcaseManager from "./components/PublicShowcaseManager";
+import AnalyticsReports from "./components/AnalyticsReports";
+import LeadManagement from "./components/LeadManagement";
+import LeadSourceTracking from "./components/LeadSourceTracking";
+import CustomerManagement from "./components/CustomerManagement";
+import ComplianceDocuments from "./components/ComplianceDocuments";
+import TeamPerformance from "./components/TeamPerformance";
+import MeetingSchedule from "./components/MeetingSchedule";
+import RentalAgreements from "./components/RentalAgreements";
+import PartnerFiles from "./components/PartnerFiles";
+import PartnerContracts from "./components/PartnerContracts";
+import OperationsPlanning from "./components/OperationsPlanning";
+import TaskManagement from "./components/TaskManagement";
+import StageManagement from "./components/StageManagement";
 
 export default function Page() {
   const tabs: TabItem[] = [
@@ -109,97 +124,51 @@ export default function Page() {
         { label: "Sessions", content: <Sessions /> },
         {
           label: "Zone Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Zone Management{" "}
-            </div>
-          ),
+          content: <ZoneManagement />,
         },
         {
-          label: "Shope Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Shope Management{" "}
-            </div>
-          ),
+          label: "Shop Management",
+          content: <ShopManagement />,
         },
         {
           label: "Public Showcase Manager",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Public Showcase Manager{" "}
-            </div>
-          ),
+          content: <PublicShowcaseManager />,
         },
       ],
       mainTitle: "Boulevard Renting",
       subTitle: "Comprehensive space rental management for zones and shops.",
       content: <div />,
     },
-    {label: "Boulevard Markting",
+    {label: "Boulevard Marketing",
       icon: <LayoutList className="h-4 w-4" />,
       subTabs: [
         {
           label: "Analytics & Reports",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Analytics & Reports
-            </div>
-          ),
+          content: <AnalyticsReports />,
         },
         {
           label: "Lead Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Lead Management
-            </div>
-          ),
+          content: <LeadManagement />,
         },
         {
           label: "Lead Source Tracking",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Lead Source Tracking
-            </div>
-          ),
+          content: <LeadSourceTracking />,
         },
         {
-          label: "Lead Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Lead Management
-            </div>
-          ),
-        },
-        {
-          label: "customer Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              customer Management
-            </div>
-          ),
+          label: "Customer Management",
+          content: <CustomerManagement />,
         },
         {
           label: "Compliance & Documents",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Compliance & Documents
-            </div>
-          ),
+          content: <ComplianceDocuments />,
         },
         {
           label: "Team Performance",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Team Performance
-            </div>
-          ),
+          content: <TeamPerformance />,
         },
         {
-          label: "Meeting schdul",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">Meeting schdul</div>
-          ),
+          label: "Meeting Schedule",
+          content: <MeetingSchedule />,
         },
       ],
       mainTitle: "Boulevard Marketing",
@@ -212,39 +181,23 @@ export default function Page() {
       subTabs: [
         {
           label: "Rental Agreements",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Rental Agreements
-            </div>
-          ),
+          content: <RentalAgreements />,
         },
         {
           label: "Partner Files",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-             Partner Files
-            </div>
-          ),
+          content: <PartnerFiles />,
         },
         {
           label: "Partner Contracts",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-             Partner Contracts
-            </div>
-          ),
+          content: <PartnerContracts />,
         },
         {
-          label: "Public Showcase Manager",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-             Public Showcase Manager
-            </div>
-          ),
+          label: "Legal Compliance",
+          content: <ComplianceDocuments />,
         },
       ],
-      mainTitle: "Boulevard Renting",
-      subTitle: "Comprehensive space rental management for zones and shops.",
+      mainTitle: "Legal Department",
+      subTitle: "Manage legal contracts, partner relationships, and compliance requirements.",
       content: <div />,
     },
     { label: "Boulevard Operations",
@@ -252,27 +205,15 @@ export default function Page() {
       subTabs: [
         {
           label: "Operations Planning",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Operations Planning
-            </div>
-          ),
+          content: <OperationsPlanning />,
         },
         {
           label: "Task Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-             Task Management
-            </div>
-          ),
+          content: <TaskManagement />,
         },
         {
           label: "Stage Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-            Stage Management
-            </div>
-          ),
+          content: <StageManagement />,
         },
       ],
       mainTitle: "Boulevard Operations",
@@ -284,7 +225,12 @@ export default function Page() {
 
   return (
     <main className="p-4 sm:p-6 space-y-6">
-      <PageHeader />
+      <div className="border-b pb-6 mb-6">
+        <h1 className="text-3xl font-bold">Boulevard Management System</h1>
+        <p className="text-muted-foreground mt-2">
+          Comprehensive management platform for Boulevard operations, marketing, legal, and administrative functions.
+        </p>
+      </div>
       <div className="mx-auto w-full max-w-screen-2xl">
         <TabsPro tabs={tabs} />
       </div>
