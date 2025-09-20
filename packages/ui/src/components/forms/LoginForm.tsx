@@ -20,7 +20,7 @@ export default function LoginForm() {
   const fetchCaptcha = async () => {
     try {
       setLoading(true);
-
+      
       const { data } = await generateQrcode();
       console.log("captcha image data", data);
       console.log(`data:image/png;base64,${data.img}`);
@@ -98,6 +98,8 @@ export default function LoginForm() {
           {captchaImg ? (
             <Image
               src={captchaImg}
+              width={100}
+              height={60}
               alt="Captcha"
               onClick={fetchCaptcha}
               className="cursor-pointer border rounded-lg"

@@ -27,6 +27,7 @@ export default function LogInPage() {
                 src="https://isomorphic-furyroad.s3.amazonaws.com/public/auth/sign-up.webp"
                 alt=""
                 className="object-cover"
+                
                 sizes="(max-width: 768px) 100vw"
               />
             </div>
