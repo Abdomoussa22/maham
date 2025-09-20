@@ -1,8 +1,24 @@
 import * as React from "react";
-import PageHeader from "../components/PageHeader";
-import Sessions from "./management/sessions";
+import PageHeader from "./components/PageHeader";
+import Sessions from "./components/sessions";
 import { TabsPro, TabItem } from "@maham/ui";
 import { Home, UserCog, Settings2, LayoutList } from "lucide-react";
+import ZoneManagement from "./components/ZoneManagement";
+import ShopManagement from "./components/ShopManagement";
+import PublicShowcaseManager from "./components/PublicShowcaseManager";
+import AnalyticsReports from "./components/AnalyticsReports";
+import LeadManagement from "./components/LeadManagement";
+import LeadSourceTracking from "./components/LeadSourceTracking";
+import CustomerManagement from "./components/CustomerManagement";
+import ComplianceDocuments from "./components/ComplianceDocuments";
+import TeamPerformance from "./components/TeamPerformance";
+import MeetingSchedule from "./components/MeetingSchedule";
+import RentalAgreements from "./components/RentalAgreements";
+import PartnerFiles from "./components/PartnerFiles";
+import PartnerContracts from "./components/PartnerContracts";
+import StageManagement from "./components/StageManagement";
+import TaskManagement from "./components/TaskManagement";
+import OperationsPlanning from "./components/OperationsPlanning";
 
 export default function Page() {
   const tabs: TabItem[] = [
@@ -14,25 +30,19 @@ export default function Page() {
         {
           label: "Zone Management",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Zone Management{" "}
-            </div>
+             <ZoneManagement />
           ),
         },
         {
           label: "Shope Management",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Shope Management{" "}
-            </div>
+           <ShopManagement />
           ),
         },
         {
           label: "Public Showcase Manager",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Public Showcase Manager{" "}
-            </div>
+            <PublicShowcaseManager />
           ),
         },
       ],
@@ -47,63 +57,43 @@ export default function Page() {
         {
           label: "Analytics & Reports",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Analytics & Reports
-            </div>
+           <AnalyticsReports />
           ),
         },
         {
           label: "Lead Management",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Lead Management
-            </div>
+            <LeadManagement />
           ),
         },
         {
           label: "Lead Source Tracking",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Lead Source Tracking
-            </div>
+            <LeadSourceTracking />
           ),
         },
         {
-          label: "Lead Management",
+          label: "Customer Management",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Lead Management
-            </div>
-          ),
-        },
-        {
-          label: "customer Management",
-          content: (
-            <div className="rounded-2xl border bg-card p-4">
-              customer Management
-            </div>
+          <CustomerManagement />
           ),
         },
         {
           label: "Compliance & Documents",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Compliance & Documents
-            </div>
+             <ComplianceDocuments />
           ),
         },
         {
           label: "Team Performance",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Team Performance
-            </div>
+           <TeamPerformance />
           ),
         },
         {
-          label: "Meeting schdul",
+          label: "Meeting Schedule",
           content: (
-            <div className="rounded-2xl border bg-card p-4">Meeting schdul</div>
+           <MeetingSchedule />
           ),
         },
       ],
@@ -119,31 +109,25 @@ export default function Page() {
         {
           label: "Rental Agreements",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Rental Agreements
-            </div>
+           <RentalAgreements />
           ),
         },
         {
           label: "Partner Files",
           content: (
-            <div className="rounded-2xl border bg-card p-4">Partner Files</div>
+            <PartnerFiles />
           ),
         },
         {
           label: "Partner Contracts",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Partner Contracts
-            </div>
+           <PartnerContracts />
           ),
         },
         {
           label: "Public Showcase Manager",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Public Showcase Manager
-            </div>
+           <PublicShowcaseManager />
           ),
         },
       ],
@@ -158,25 +142,19 @@ export default function Page() {
         {
           label: "Operations Planning",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Operations Planning
-            </div>
+          <OperationsPlanning />
           ),
         },
         {
           label: "Task Management",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Task Management
-            </div>
+            <TaskManagement />
           ),
         },
         {
           label: "Stage Management",
           content: (
-            <div className="rounded-2xl border bg-card p-4">
-              Stage Management
-            </div>
+           <StageManagement />
           ),
         },
       ],

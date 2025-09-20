@@ -25,3 +25,7 @@ export { DonutUsageCard } from "./components/charts/DonutUsageCard";
 export type { DonutUsageCardProps } from "./components/charts/DonutUsageCard";
 export { TabsPro } from "./components/navigation/TabsPro";
 export type { TabsProProps, TabItem } from "./components/navigation/TabsPro";
+export { Modal } from "./components/overlays/Modal";
+export type { ModalProps } from "./components/overlays/Modal";
+export { toast, Toaster } from "./components/feedback/toast";
+export type { ToastInput, ToastItem } from "./components/feedback/toast";

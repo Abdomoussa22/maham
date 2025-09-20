@@ -8,20 +8,46 @@ import {
   BlvBoulevardSeasonZone,
   BlvBoulevardShopCategory,
   BlvBoulevardShopStatus,
-  CreateShopRequest
+  CreateShopRequest,
 } from "../types/api";
+import { Button, Modal, toast } from "@maham/ui";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  MapPin,
+  Store,
+  Filter,
+  ImagePlus,
+  X,
+} from "lucide-react";
 
 export default function ShopManagement() {
   const [shops, setShops] = useState<BlvBoulevardShop[]>([]);
   const [zones, setZones] = useState<BlvBoulevardSeasonZone[]>([]);
   const [categories, setCategories] = useState<BlvBoulevardShopCategory[]>([]);
   const [statuses, setStatuses] = useState<BlvBoulevardShopStatus[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingShop, setEditingShop] = useState<BlvBoulevardShop | null>(null);
-  const [activeTab, setActiveTab] = useState<'shops' | 'categories' | 'statuses'>('shops');
-  const [formData, setFormData] = useState<CreateShopRequest>({
+
+  // tabs
+  const [activeTab, setActiveTab] = useState<"shops" | "categories" | "statuses">("shops");
+
+  // filters (shops)
+  const [query, setQuery] = useState("");
+  const [zoneFilter, setZoneFilter] = useState<number | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<number | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<number | "all">("all");
+
+  // modals
+  const [openCreate, setOpenCreate] = useState(false);
+  const [openEdit, setOpenEdit] = useState<BlvBoulevardShop | null>(null);
+  const [openDelete, setOpenDelete] = useState<BlvBoulevardShop | null>(null);
+
+  // form
+  const emptyForm: CreateShopRequest = {
     zone_id: 0,
     category_id: 0,
     status_id: 0,
@@ -35,402 +61,624 @@ export default function ShopManagement() {
     lease_start_date: "",
     lease_end_date: "",
     is_active: true,
-  });
+  };
+  const [formData, setFormData] = useState<CreateShopRequest>(emptyForm);
+
+  // images (معاينة فقط الآن)
+  const [images, setImages] = useState<File[]>([]);
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const loadData = async () => {
+  async function loadData() {
     try {
       setLoading(true);
-      const [shopsResponse, zonesResponse, categoriesResponse, statusesResponse] = await Promise.all([
+      setError(null);
+      const [shopsRes, zonesRes, categoriesRes, statusesRes] = await Promise.all([
         boulevardApi.shops.getAll(),
         boulevardApi.zones.getAll(),
         boulevardApi.categories.getAll(),
         boulevardApi.statuses.getAll(),
       ]);
-      setShops(shopsResponse.data);
-      setZones(zonesResponse.data);
-      setCategories(categoriesResponse.data);
-      setStatuses(statusesResponse.data);
-    } catch (err) {
+      setShops((shopsRes as any).data ?? shopsRes ?? []);
+      setZones((zonesRes as any).data ?? zonesRes ?? []);
+      setCategories((categoriesRes as any).data ?? categoriesRes ?? []);
+      setStatuses((statusesRes as any).data ?? statusesRes ?? []);
+    } catch (err: any) {
       setError("Failed to load data");
+      toast.error({ title: "Load failed", description: err?.message ?? "" });
       console.error(err);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  function resetForm() {
+    setFormData(emptyForm);
+    setOpenEdit(null);
+    setOpenCreate(false);
+    setImages([]); // امسح المعاينات
+  }
+
+  function beginCreate() {
+    resetForm();
+    setOpenCreate(true);
+  }
+
+  function beginEdit(s: BlvBoulevardShop) {
+    setOpenEdit(s);
+    setFormData({
+      zone_id: s.zone_id,
+      category_id: s.category_id,
+      status_id: s.status_id,
+      shop_name: s.shop_name,
+      shop_description: s.shop_description || "",
+      shop_area: s.shop_area,
+      monthly_rent: s.monthly_rent,
+      owner_name: s.owner_name || "",
+      owner_contact: s.owner_contact || "",
+      owner_email: s.owner_email || "",
+      lease_start_date: s.lease_start_date || "",
+      lease_end_date: s.lease_end_date || "",
+      is_active: s.is_active,
+    });
+    setImages([]); // ابدأ من غير صور
+  }
+
+  async function submitForm(e?: React.FormEvent) {
+    e?.preventDefault?.();
     try {
-      if (editingShop) {
-        await boulevardApi.shops.update(editingShop.id, formData);
+      // مبدئياً نرسل JSON فقط (الصورة معاينة محلياً). لو APIك يدعم Multipart،
+      // شوف الملاحظة أسفل الكود.
+      if (openEdit) {
+        await boulevardApi.shops.update(openEdit.id, formData);
+        toast.success("Shop updated");
+        setOpenEdit(null);
       } else {
         await boulevardApi.shops.create(formData);
+        toast.success("Shop created");
+        setOpenCreate(false);
       }
-      loadData();
       resetForm();
-    } catch (err) {
+      await loadData();
+    } catch (err: any) {
       setError("Failed to save shop");
+      toast.error({ title: "Save failed", description: err?.message ?? "" });
       console.error(err);
     }
-  };
+  }
 
-  const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this shop?")) {
-      try {
-        await boulevardApi.shops.delete(id);
-        loadData();
-      } catch (err) {
-        setError("Failed to delete shop");
-        console.error(err);
-      }
+  async function confirmDelete() {
+    if (!openDelete) return;
+    try {
+      // لو API الحذف يستقبل مصفوفة IDs: استبدل السطر التالي بـ shops.delete([id])
+      await boulevardApi.shops.delete(openDelete.id as any);
+      toast.success("Shop deleted");
+      setOpenDelete(null);
+      await loadData();
+    } catch (err: any) {
+      setError("Failed to delete shop");
+      toast.error({ title: "Delete failed", description: err?.message ?? "" });
+      console.error(err);
     }
-  };
+  }
 
-  const handleEdit = (shop: BlvBoulevardShop) => {
-    setEditingShop(shop);
-    setFormData({
-      zone_id: shop.zone_id,
-      category_id: shop.category_id,
-      status_id: shop.status_id,
-      shop_name: shop.shop_name,
-      shop_description: shop.shop_description || "",
-      shop_area: shop.shop_area,
-      monthly_rent: shop.monthly_rent,
-      owner_name: shop.owner_name || "",
-      owner_contact: shop.owner_contact || "",
-      owner_email: shop.owner_email || "",
-      lease_start_date: shop.lease_start_date || "",
-      lease_end_date: shop.lease_end_date || "",
-      is_active: shop.is_active,
-    });
-    setShowAddForm(true);
-  };
-
-  const resetForm = () => {
-    setFormData({
-      zone_id: 0,
-      category_id: 0,
-      status_id: 0,
-      shop_name: "",
-      shop_description: "",
-      shop_area: 0,
-      monthly_rent: 0,
-      owner_name: "",
-      owner_contact: "",
-      owner_email: "",
-      lease_start_date: "",
-      lease_end_date: "",
-      is_active: true,
-    });
-    setEditingShop(null);
-    setShowAddForm(false);
-  };
+  // derived
+  const filteredShops = shops.filter((s) => {
+    const text = `${s.shop_name} ${s.shop_description ?? ""} ${s.owner_name ?? ""}`.toLowerCase();
+    const okText = !query || text.includes(query.toLowerCase());
+    const okZone = zoneFilter === "all" || s.zone_id === Number(zoneFilter);
+    const okCat = categoryFilter === "all" || s.category_id === Number(categoryFilter);
+    const okStatus = statusFilter === "all" || s.status_id === Number(statusFilter);
+    return okText && okZone && okCat && okStatus;
+  });
 
   if (loading) {
     return (
       <div className="rounded-2xl border bg-card p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading shops...</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="rounded-xl border bg-background/40 p-4 space-y-3">
+              <div className="h-5 w-2/3 rounded bg-muted" />
+              <div className="h-4 w-1/2 rounded bg-muted" />
+              <div className="h-24 rounded bg-muted" />
+            </div>
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border bg-card p-6 space-y-6">
-      <div className="border-b pb-4">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h2 className="text-2xl font-semibold">Shop Management</h2>
-            <p className="text-muted-foreground mt-2">
+    <section className="rounded-2xl border bg-card p-5 sm:p-6 space-y-5 shadow-sm">
+      {/* Header + filters */}
+      <div className="space-y-4 border-b pb-4">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold tracking-tight">Shop Management</h2>
+            <p className="text-sm text-muted-foreground">
               Comprehensive management system for shops and retail spaces
             </p>
           </div>
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-          >
-            Add Shop
-          </button>
+          {activeTab === "shops" && (
+            <Button className="whitespace-nowrap inline-flex items-center gap-2" onClick={beginCreate}>
+              <Plus className="h-4 w-4" /> Add Shop
+            </Button>
+          )}
         </div>
 
-        <div className="flex space-x-4">
-          {['shops', 'categories', 'statuses'].map((tab) => (
+        {/* Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(["shops", "categories", "statuses"] as const).map((tab) => (
             <button
               key={tab}
-              onClick={() => setActiveTab(tab as any)}
-              className={`px-4 py-2 rounded-lg capitalize ${
-                activeTab === tab
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              onClick={() => setActiveTab(tab)}
+              className={`rounded-full border px-3 py-1.5 text-sm capitalize transition ${
+                activeTab === tab ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"
               }`}
             >
               {tab}
             </button>
           ))}
         </div>
+
+        {/* Filters (shops only) */}
+        {activeTab === "shops" && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+            <div className="relative md:col-span-2">
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <input
+                placeholder="Search shops, owners…"
+                className="w-full rounded-lg border bg-background pl-8 pr-3 py-2 outline-none focus:ring-2 focus:ring-primary/30"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <select
+              className="rounded-lg border bg-background px-3 py-2"
+              value={zoneFilter}
+              onChange={(e) => setZoneFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
+            >
+              <option value="all">All zones</option>
+              {zones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.zone_name}
+                </option>
+              ))}
+            </select>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:col-span-2">
+              <select
+                className="rounded-lg border bg-background px-3 py-2"
+                value={categoryFilter}
+                onChange={(e) =>
+                  setCategoryFilter(e.target.value === "all" ? "all" : Number(e.target.value))
+                }
+              >
+                <option value="all">All categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.category_name}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="rounded-lg border bg-background px-3 py-2"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
+              >
+                <option value="all">All statuses</option>
+                {statuses.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.status_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
       {error && (
-        <div className="p-4 bg-red-100 text-red-700 rounded-lg">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 px-4 py-3">
           {error}
         </div>
       )}
 
-      {showAddForm && activeTab === 'shops' && (
-        <div className="border rounded-lg p-6 bg-gray-50">
-          <h3 className="text-lg font-semibold mb-4">
-            {editingShop ? "Edit Shop" : "Add New Shop"}
-          </h3>
-          <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Zone</label>
-              <select
-                value={formData.zone_id}
-                onChange={(e) => setFormData({ ...formData, zone_id: Number(e.target.value) })}
-                className="w-full p-2 border rounded-lg"
-                required
-              >
-                <option value={0}>Select Zone</option>
-                {zones.map((zone) => (
-                  <option key={zone.id} value={zone.id}>
-                    {zone.zone_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Category</label>
-              <select
-                value={formData.category_id}
-                onChange={(e) => setFormData({ ...formData, category_id: Number(e.target.value) })}
-                className="w-full p-2 border rounded-lg"
-                required
-              >
-                <option value={0}>Select Category</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.category_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Status</label>
-              <select
-                value={formData.status_id}
-                onChange={(e) => setFormData({ ...formData, status_id: Number(e.target.value) })}
-                className="w-full p-2 border rounded-lg"
-                required
-              >
-                <option value={0}>Select Status</option>
-                {statuses.map((status) => (
-                  <option key={status.id} value={status.id}>
-                    {status.status_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Shop Name</label>
-              <input
-                type="text"
-                value={formData.shop_name}
-                onChange={(e) => setFormData({ ...formData, shop_name: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-                required
-              />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-sm font-medium mb-2">Description</label>
-              <textarea
-                value={formData.shop_description}
-                onChange={(e) => setFormData({ ...formData, shop_description: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-                rows={3}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Shop Area (sqm)</label>
-              <input
-                type="number"
-                value={formData.shop_area}
-                onChange={(e) => setFormData({ ...formData, shop_area: Number(e.target.value) })}
-                className="w-full p-2 border rounded-lg"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Monthly Rent</label>
-              <input
-                type="number"
-                step="0.01"
-                value={formData.monthly_rent}
-                onChange={(e) => setFormData({ ...formData, monthly_rent: Number(e.target.value) })}
-                className="w-full p-2 border rounded-lg"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Owner Name</label>
-              <input
-                type="text"
-                value={formData.owner_name}
-                onChange={(e) => setFormData({ ...formData, owner_name: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Owner Contact</label>
-              <input
-                type="text"
-                value={formData.owner_contact}
-                onChange={(e) => setFormData({ ...formData, owner_contact: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Owner Email</label>
-              <input
-                type="email"
-                value={formData.owner_email}
-                onChange={(e) => setFormData({ ...formData, owner_email: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Lease Start Date</label>
-              <input
-                type="date"
-                value={formData.lease_start_date}
-                onChange={(e) => setFormData({ ...formData, lease_start_date: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Lease End Date</label>
-              <input
-                type="date"
-                value={formData.lease_end_date}
-                onChange={(e) => setFormData({ ...formData, lease_end_date: e.target.value })}
-                className="w-full p-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={formData.is_active}
-                  onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                />
-                <span className="text-sm font-medium">Active</span>
-              </label>
-            </div>
-            <div className="col-span-2 flex space-x-4">
-              <button
-                type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-              >
-                {editingShop ? "Update" : "Create"} Shop
-              </button>
-              <button
-                type="button"
-                onClick={resetForm}
-                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Shops grid */}
+      {activeTab === "shops" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredShops.map((shop) => (
+            <article key={shop.id} className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold truncate inline-flex items-center gap-2">
+                    <Store className="h-4 w-4" /> {shop.shop_name}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
+                    {shop.shop_description || "—"}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
+                    <div>Area: {shop.shop_area} sqm</div>
+                    <div>Rent: {shop.monthly_rent}/month</div>
+                    <div>Status: {statuses.find((s) => s.id === shop.status_id)?.status_name ?? "—"}</div>
+                    <div>Category: {categories.find((c) => c.id === shop.category_id)?.category_name ?? "—"}</div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span className="ms-1 truncate max-w-[120px]">
+                    {zones.find((z) => z.id === shop.zone_id)?.zone_name ?? `#${shop.zone_id}`}
+                  </span>
+                </span>
+              </div>
 
-      {activeTab === 'shops' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {shops.map((shop) => (
-            <div key={shop.id} className="p-4 border rounded-lg">
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-medium">{shop.shop_name}</h3>
-                <div className="flex space-x-2">
-                  <button
-                    onClick={() => handleEdit(shop)}
-                    className="text-blue-600 hover:text-blue-800 text-sm"
+              <div className="mt-4 flex items-center justify-between">
+                <span
+                  className={`inline-flex items-center gap-2 text-sm ${
+                    shop.is_active ? "text-emerald-500" : "text-red-500"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      shop.is_active ? "bg-emerald-500" : "bg-red-500"
+                    }`}
+                  />
+                  {shop.is_active ? "Active" : "Inactive"}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="inline-flex items-center gap-2"
+                    onClick={() => beginEdit(shop)}
                   >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(shop.id)}
-                    className="text-red-600 hover:text-red-800 text-sm"
+                    <Pencil className="h-4 w-4" /> Edit
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="inline-flex items-center gap-2"
+                    onClick={() => setOpenDelete(shop)}
                   >
-                    Delete
-                  </button>
+                    <Trash2 className="h-4 w-4" /> Delete
+                  </Button>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground mb-2">
-                {shop.shop_description}
-              </p>
-              <div className="text-sm space-y-1">
-                <div>Area: {shop.shop_area} sqm</div>
-                <div>Rent: ${shop.monthly_rent}/month</div>
-                <div>Owner: {shop.owner_name}</div>
-                <div className={`inline-block px-2 py-1 rounded text-xs ${
-                  shop.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                }`}>
-                  {shop.is_active ? 'Active' : 'Inactive'}
-                </div>
-              </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
-      {activeTab === 'categories' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Categories grid */}
+      {activeTab === "categories" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {categories.map((category) => (
-            <div key={category.id} className="p-4 border rounded-lg">
-              <h3 className="font-medium">{category.category_name}</h3>
-              <p className="text-sm text-muted-foreground">
-                {category.category_description}
+            <article key={category.id} className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm">
+              <h3 className="text-base font-semibold">{category.category_name}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {category.category_description || "—"}
               </p>
-              <div className={`inline-block px-2 py-1 rounded text-xs mt-2 ${
-                category.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-              }`}>
-                {category.is_active ? 'Active' : 'Inactive'}
+              <div className="mt-3 inline-flex items-center gap-2 text-sm">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    category.is_active ? "bg-emerald-500" : "bg-red-500"
+                  }`}
+                />
+                <span className="text-muted-foreground">
+                  {category.is_active ? "Active" : "Inactive"}
+                </span>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
-      {activeTab === 'statuses' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Statuses grid */}
+      {activeTab === "statuses" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {statuses.map((status) => (
-            <div key={status.id} className="p-4 border rounded-lg">
-              <h3 className="font-medium">{status.status_name}</h3>
-              <p className="text-sm text-muted-foreground">
-                {status.status_description}
+            <article key={status.id} className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm">
+              <h3 className="text-base font-semibold">{status.status_name}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {status.status_description || "—"}
               </p>
-              <div className={`inline-block px-2 py-1 rounded text-xs mt-2 ${
-                status.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-              }`}>
-                {status.is_active ? 'Active' : 'Inactive'}
+              <div className="mt-3 inline-flex items-center gap-2 text-sm">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    status.is_active ? "bg-emerald-500" : "bg-red-500"
+                  }`}
+                />
+                <span className="text-muted-foreground">
+                  {status.is_active ? "Active" : "Inactive"}
+                </span>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
-      {((activeTab === 'shops' && shops.length === 0) ||
-        (activeTab === 'categories' && categories.length === 0) ||
-        (activeTab === 'statuses' && statuses.length === 0)) && !loading && (
-        <div className="text-center py-8 text-muted-foreground">
-          No {activeTab} found. Add your first {activeTab.slice(0, -1)} to get started.
+      {/* Empty state */}
+      {((activeTab === "shops" && filteredShops.length === 0) ||
+        (activeTab === "categories" && categories.length === 0) ||
+        (activeTab === "statuses" && statuses.length === 0)) && (
+        <div className="rounded-xl border bg-background/40 p-8 text-center text-muted-foreground">
+          No {activeTab} found.
         </div>
       )}
-    </div>
+
+      {/* Create Modal */}
+      <Modal
+        open={openCreate}
+        onClose={() => setOpenCreate(false)}
+        title="Add New Shop"
+        description="Fill in the details below to create a new shop."
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpenCreate(false)}>
+              Cancel
+            </Button>
+            <Button onClick={submitForm}>Save Shop</Button>
+          </>
+        }
+      >
+        <ShopForm
+          zones={zones}
+          categories={categories}
+          statuses={statuses}
+          form={formData}
+          setForm={setFormData}
+          images={images}
+          setImages={setImages}
+          onSubmit={submitForm}
+          submitLabel="Save Shop"
+        />
+      </Modal>
+
+      {/* Edit Modal */}
+      <Modal
+        open={!!openEdit}
+        onClose={() => setOpenEdit(null)}
+        title="Edit Shop"
+        description={openEdit?.shop_name}
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpenEdit(null)}>
+              Cancel
+            </Button>
+            <Button onClick={submitForm}>Save changes</Button>
+          </>
+        }
+      >
+        <ShopForm
+          zones={zones}
+          categories={categories}
+          statuses={statuses}
+          form={formData}
+          setForm={setFormData}
+          images={images}
+          setImages={setImages}
+          onSubmit={submitForm}
+          submitLabel="Save"
+        />
+      </Modal>
+
+      {/* Delete Modal */}
+      <Modal
+        open={!!openDelete}
+        onClose={() => setOpenDelete(null)}
+        title="Delete shop?"
+        description={
+          openDelete ? `This will permanently delete “${openDelete.shop_name}”.` : undefined
+        }
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpenDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">You can’t undo this action.</p>
+      </Modal>
+    </section>
+  );
+}
+
+/** Reusable Form with image upload + live preview */
+function ShopForm({
+  zones,
+  categories,
+  statuses,
+  form,
+  setForm,
+  images,
+  setImages,
+  onSubmit,
+  submitLabel,
+}: {
+  zones: BlvBoulevardSeasonZone[];
+  categories: BlvBoulevardShopCategory[];
+  statuses: BlvBoulevardShopStatus[];
+  form: CreateShopRequest;
+  setForm: React.Dispatch<React.SetStateAction<CreateShopRequest>>;
+  images: File[];
+  setImages: React.Dispatch<React.SetStateAction<File[]>>;
+  onSubmit: (e?: React.FormEvent) => void;
+  submitLabel: string;
+}) {
+  function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return;
+    setImages((prev) => [...prev, ...files]);
+  }
+  function removeImage(ix: number) {
+    setImages((prev) => prev.filter((_, i) => i !== ix));
+  }
+
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit(e); }}>
+      {/* الصف الأول: الاسم + المنطقة */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="text-sm font-medium">Shop name</label>
+          <input
+            className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+            value={form.shop_name}
+            onChange={(e) => setForm((f) => ({ ...f, shop_name: e.target.value }))}
+            required
+          />
+        </div>
+        <div>
+          <label className="text-sm font-medium">Zone</label>
+          <select
+            className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+            value={form.zone_id}
+            onChange={(e) => setForm((f) => ({ ...f, zone_id: Number(e.target.value) }))}
+            required
+          >
+            <option value={0}>Select Zone</option>
+            {zones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.zone_name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* الصف الثاني: المساحة + الإيجار + الحالة */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label className="text-sm font-medium">Shop area (sqm)</label>
+          <input
+            type="number"
+            className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+            value={form.shop_area}
+            onChange={(e) => setForm((f) => ({ ...f, shop_area: Number(e.target.value) }))}
+            required
+          />
+        </div>
+        <div>
+          <label className="text-sm font-medium">Monthly rent</label>
+          <input
+            type="number"
+            step="0.01"
+            className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+            value={form.monthly_rent}
+            onChange={(e) => setForm((f) => ({ ...f, monthly_rent: Number(e.target.value) }))}
+            required
+          />
+        </div>
+        <div className="sm:self-end">
+          <label className="inline-flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={form.is_active}
+              onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
+            />
+            Active
+          </label>
+        </div>
+      </div>
+
+      {/* الصف الثالث: التصنيف + الحالة */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="text-sm font-medium">Category</label>
+          <select
+            className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+            value={form.category_id}
+            onChange={(e) => setForm((f) => ({ ...f, category_id: Number(e.target.value) }))}
+            required
+          >
+            <option value={0}>Select Category</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.category_name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-sm font-medium">Status</label>
+          <select
+            className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+            value={form.status_id}
+            onChange={(e) => setForm((f) => ({ ...f, status_id: Number(e.target.value) }))}
+            required
+          >
+            <option value={0}>Select Status</option>
+            {statuses.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.status_name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* الوصف */}
+      <div>
+        <label className="text-sm font-medium">Description</label>
+        <textarea
+          className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
+          rows={3}
+          value={form.shop_description}
+          onChange={(e) => setForm((f) => ({ ...f, shop_description: e.target.value }))}
+        />
+      </div>
+
+      {/* رفع الصور + المعاينة */}
+      <div className="space-y-3">
+        <label className="text-sm font-medium">Images</label>
+        <div className="flex items-center gap-3">
+          <label className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer bg-background hover:bg-muted">
+            <ImagePlus className="h-4 w-4" /> Upload Images
+            <input type="file" accept="image/*" multiple className="hidden" onChange={onPickFiles} />
+          </label>
+          {images.length > 0 && (
+            <span className="text-xs text-muted-foreground">{images.length} selected</span>
+          )}
+        </div>
+        {images.length > 0 && (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+            {images.map((file, ix) => {
+              const url = URL.createObjectURL(file);
+              return (
+                <div key={ix} className="relative h-20 rounded-lg overflow-hidden border bg-background">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={file.name}
+                    className="h-full w-full object-cover"
+                    onLoad={() => URL.revokeObjectURL(url)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(ix)}
+                    className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="pt-1">
+        <Button type="submit" className="w-full sm:w-auto">
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
   );
 }
