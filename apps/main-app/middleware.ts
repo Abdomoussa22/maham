@@ -31,6 +31,7 @@ export function middleware(request: NextRequest) {
     const loginUrl = new URL('/login', authOrigin);
     // Add return URL parameter to redirect back after login
     loginUrl.searchParams.set('returnUrl', request.url);
+    loginUrl.searchParams.set('fromService', 'main');
     return NextResponse.redirect(loginUrl);
   }
 

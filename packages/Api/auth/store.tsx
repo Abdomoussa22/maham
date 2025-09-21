@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, type ReactNode } from "react";
 import md5 from "crypto-js/md5";
-import { getToken, setToken, removeToken, getUserInfo, setUserInfo, removeUserInfo, validateToken } from "../axiosInstance";
+import { getToken, setToken, removeToken, getUserInfo, setUserInfo, removeUserInfo, validateToken, handleLoginSuccess } from "../axiosInstance";
 
 interface UserInfo {
   userId: number;
@@ -246,6 +246,37 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             dispatch({ type: "LOGOUT" });
           }
         }
+      } else if (e.key === 'auth_redirect') {
+        const redirectData = e.newValue ? JSON.parse(e.newValue) : null;
+
+        console.log('[AUTH STORE] Cross-tab auth redirect detected:', redirectData);
+
+        // Clear authentication state across all tabs when redirect happens
+        dispatch({ type: "LOGOUT" });
+      } else if (e.key === 'auth_success') {
+        const successData = e.newValue ? JSON.parse(e.newValue) : null;
+
+        console.log('[AUTH STORE] Cross-tab auth success detected:', successData);
+
+        // Refresh authentication state when login succeeds in another tab
+        const currentToken = getToken();
+        const currentUserInfo = getUserInfo();
+
+        if (currentToken) {
+          dispatch({
+            type: "INITIALIZE_AUTH",
+            payload: { token: currentToken, userInfo: currentUserInfo }
+          });
+
+          // If we have token but no user info, validate it
+          if (!currentUserInfo) {
+            validateToken().then((result) => {
+              if (result.isValid && result.userInfo) {
+                dispatch({ type: "SET_USER_INFO", payload: result.userInfo });
+              }
+            }).catch(console.warn);
+          }
+        }
       }
     };
 
@@ -257,7 +288,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, []);
 
-  // Add focus listener to re-validate authentication when user returns to tab
+  // Add focus and visibility change listeners for cross-tab synchronization
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -265,26 +296,45 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const currentToken = getToken();
       const currentUserInfo = getUserInfo();
 
-      // Only re-validate if we have a token but missing user info
-      if (currentToken && !state.userInfo) {
-        console.log('[AUTH STORE] Window focused, re-validating authentication...');
+      console.log('[AUTH STORE] Window focused, checking authentication state...');
+
+      // If we have token but missing user info, or state is inconsistent, re-validate
+      if (currentToken && (!state.userInfo || !state.isAuthenticated)) {
+        console.log('[AUTH STORE] Re-validating authentication on focus...');
         validateToken().then((result) => {
           if (result.isValid && result.userInfo) {
             console.log('[AUTH STORE] Re-validation successful');
+            dispatch({
+              type: "INITIALIZE_AUTH",
+              payload: { token: currentToken, userInfo: result.userInfo }
+            });
             dispatch({ type: "SET_USER_INFO", payload: result.userInfo });
           }
         }).catch((error) => {
           console.warn('[AUTH STORE] Re-validation failed:', error);
         });
+      } else if (!currentToken && state.isAuthenticated) {
+        // Token was removed in another tab, sync logout state
+        console.log('[AUTH STORE] Token removed in another tab, logging out...');
+        dispatch({ type: "LOGOUT" });
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        // Tab became visible, sync authentication state
+        handleFocus();
       }
     };
 
     window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [state.userInfo]);
+  }, [state.userInfo, state.isAuthenticated]);
 
   // Don't render children until initialized on client side
   if (typeof window !== 'undefined' && !isInitialized) {
@@ -318,7 +368,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const res = await loginApi(username, password, code, uuid, clientId);
 
       if (res && res.code === 200) {
-        setToken(res.data);
         dispatch({
           type: "LOGIN_SUCCESS",
           payload: { token: res.data }
@@ -328,6 +377,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         try {
           await getInfo();
           console.log('[AUTH STORE] User info fetched successfully after login');
+
+          // Use the enhanced login success handler for redirects and cross-tab sync
+          const currentUserInfo = getUserInfo();
+          handleLoginSuccess(res.data, currentUserInfo);
         } catch (error) {
           console.warn('[AUTH STORE] Failed to fetch user info after login:', error);
           // Try token validation as fallback
@@ -336,9 +389,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             if (validationResult.isValid && validationResult.userInfo) {
               console.log('[AUTH STORE] User info retrieved via token validation');
               dispatch({ type: "SET_USER_INFO", payload: validationResult.userInfo });
+
+              // Use the enhanced login success handler with validated user info
+              handleLoginSuccess(res.data, validationResult.userInfo);
+            } else {
+              // Even if user info failed, still handle login success with token
+              handleLoginSuccess(res.data);
             }
           } catch (validationError) {
             console.warn('[AUTH STORE] Token validation also failed:', validationError);
+            // Still handle login success with just the token
+            handleLoginSuccess(res.data);
           }
         }
       } else {

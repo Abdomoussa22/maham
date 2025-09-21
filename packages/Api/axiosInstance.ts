@@ -79,6 +79,19 @@ const redirectToLogin = () => {
   const currentService = getCurrentService();
   const currentUrl = window.location.href;
 
+  console.log(`[${currentService.toUpperCase()} SERVICE] Redirecting to login...`);
+
+  // Broadcast logout event to all tabs/services before redirect
+  window.dispatchEvent(new StorageEvent('storage', {
+    key: 'auth_redirect',
+    newValue: JSON.stringify({
+      timestamp: Date.now(),
+      fromService: currentService,
+      returnUrl: currentUrl
+    }),
+    storageArea: localStorage
+  }));
+
   // If we're already on auth service, just go to login page
   if (currentService === 'auth') {
     window.location.href = '/login';
@@ -89,6 +102,7 @@ const redirectToLogin = () => {
   const authLoginUrl = new URL('/login', MICROSERVICE_CONFIG.auth);
   if (currentService !== 'unknown') {
     authLoginUrl.searchParams.set('returnUrl', currentUrl);
+    authLoginUrl.searchParams.set('fromService', currentService);
   }
 
   window.location.href = authLoginUrl.toString();
@@ -126,6 +140,49 @@ export const removeUserInfo = () => {
       newValue: null,
       storageArea: localStorage
     }));
+  }
+};
+
+// Handle successful login redirect back to originating service
+export const handleLoginSuccess = (token: string, userInfo?: any) => {
+  if (typeof window === 'undefined') return;
+
+  // Set token and user info
+  setToken(token);
+  if (userInfo) {
+    setUserInfo(userInfo);
+  }
+
+  // Broadcast successful login to all tabs/services
+  window.dispatchEvent(new StorageEvent('storage', {
+    key: 'auth_success',
+    newValue: JSON.stringify({
+      timestamp: Date.now(),
+      token: !!token,
+      hasUserInfo: !!userInfo
+    }),
+    storageArea: localStorage
+  }));
+
+  // Check if we need to redirect back to the originating service
+  const urlParams = new URLSearchParams(window.location.search);
+  const returnUrl = urlParams.get('returnUrl');
+  const fromService = urlParams.get('fromService');
+
+  if (returnUrl) {
+    console.log(`[AUTH SERVICE] Redirecting back to ${fromService || 'originating'} service:`, returnUrl);
+
+    // Add a small delay to ensure token is properly set across all services
+    setTimeout(() => {
+      window.location.href = returnUrl;
+    }, 100);
+  } else {
+    // No return URL, redirect to main app or current service home
+    const currentService = getCurrentService();
+    if (currentService === 'auth') {
+      // Redirect to main app if we're on auth service
+      window.location.href = MICROSERVICE_CONFIG.main;
+    }
   }
 };
 
