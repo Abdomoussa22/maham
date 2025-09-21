@@ -7,12 +7,12 @@ import { cn } from "../../lib/utils";
 type Dir = "ltr" | "rtl";
 
 export interface SearchBarProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "onSubmit"> {
   widthClass?: string;
   showBadge?: boolean;
   badgeLabel?: string;
   onValueChange?: (v: string) => void;
-  onSubmit?: (v: string) => void;
+  onSearchSubmit?: (v: string) => void;
   /** framed = نفس الشكل السابق / plain = بدون إطار داخلي (يملى عرض الحاوية) */
   variant?: "framed" | "plain";
   /** عنصر مخصص على يمين/يسار الحقل (زر scope مثلًا) */
@@ -27,7 +27,7 @@ export const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
       showBadge = true,
       badgeLabel = "⌘K",
       onValueChange,
-      onSubmit,
+      onSearchSubmit,
       placeholder = "Search your page...",
       variant = "framed",
       rightSlot,
@@ -61,7 +61,7 @@ export const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
     }, []);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter") onSubmit?.(inputRef.current?.value ?? "");
+      if (e.key === "Enter") onSearchSubmit?.(inputRef.current?.value ?? "");
       props.onKeyDown?.(e);
     };
 

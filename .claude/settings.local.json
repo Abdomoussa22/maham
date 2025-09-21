@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//f/mahamBackendNET/frontend/ZR.Admin.Vue3/src/utils/**)",
+      "Read(//f/mahamBackendNET/frontend/ZR.Admin.Vue3/src/store/modules/**)",
+      "Read(//f/mahamBackendNET/frontend/ZR.Admin.Vue3/src/api/system/**)",
+      "Bash(npm install:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(timeout:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npx next dev:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

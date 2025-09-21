@@ -12,6 +12,8 @@ export type DashboardHeroProps = {
   bgImageSrc?: string;
   /** Optional left icon */
   icon?: React.ReactNode;
+  /** Variant style: solid or glass */
+  variant?: "solid" | "glass";
   className?: string;
 };
 

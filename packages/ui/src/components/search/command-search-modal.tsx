@@ -336,7 +336,7 @@ export function CommandSearchModal({
                       showBadge={false}
                       placeholder="Search pages here"
                       onValueChange={setQuery}
-                      onSubmit={() => {
+                      onSearchSubmit={() => {
                         const pick = results[activeIndex] || results[0];
                         if (pick) {
                           go(pick);

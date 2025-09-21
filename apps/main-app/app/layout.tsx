@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import "@maham/theme/src/styles.css";
 import "./globals.css";
-// import { AppShell, cn, defaultNav } from "@maham/ui"; 
+// import { AppShell, cn, defaultNav } from "@maham/ui";
 import { ThemeProvider } from "@maham/theme/src/providers/theme-provider";
+import { AuthProvider } from "@maham/api";
 import Script from "next/script";
 
 export const metadata: Metadata = {
@@ -33,7 +34,9 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <ThemeProvider>
-         {children}
+          <AuthProvider>
+            {children}
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

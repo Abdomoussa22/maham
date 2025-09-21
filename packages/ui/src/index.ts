@@ -29,3 +29,4 @@ export { Modal } from "./components/overlays/Modal";
 export type { ModalProps } from "./components/overlays/Modal";
 export { toast, Toaster } from "./components/feedback/toast";
 export type { ToastInput, ToastItem } from "./components/feedback/toast";
+export { default as LoginForm } from "./components/forms/LoginForm";
