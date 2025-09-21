@@ -228,9 +228,9 @@ api.interceptors.response.use(
     // Handle authentication errors
     if (code === 401) {
       console.warn(`[${currentService.toUpperCase()} SERVICE] Authentication failed - redirecting to login`);
-      removeToken();
-      removeUserInfo();
-      redirectToLogin();
+      // removeToken();
+      // removeUserInfo();
+      // redirectToLogin();
       return Promise.reject(new Error('Session expired, please login again'));
     }
 

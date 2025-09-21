@@ -175,6 +175,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       payload: { token, userInfo }
     });
 
+    // If we have a token but no user info, try to fetch user info
+    if (token && !userInfo) {
+      console.log('[AUTH STORE] Token found but no user info, fetching...');
+      getInfo().catch((error) => {
+        console.warn('[AUTH STORE] Failed to fetch user info on init:', error);
+        // If we can't get user info, the token might be invalid
+        removeToken();
+        removeUserInfo();
+        dispatch({ type: "LOGOUT" });
+      });
+    }
+
     // Generate clientId if not exists
     if (!state.clientId) {
       const clientId = window.crypto?.randomUUID
@@ -184,7 +196,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
 
     setIsInitialized(true);
-  }, [state.clientId]);
+  }, []);
+
+  // Listen for token changes from other microservices
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'token') {
+        const newToken = e.newValue;
+        const newUserInfo = getUserInfo();
+
+        console.log('[AUTH STORE] Cross-service token update detected:', {
+          newToken: !!newToken,
+          hasUserInfo: !!newUserInfo
+        });
+
+        dispatch({
+          type: "INITIALIZE_AUTH",
+          payload: { token: newToken, userInfo: newUserInfo }
+        });
+
+        // If token was removed, also remove user info
+        if (!newToken) {
+          dispatch({ type: "LOGOUT" });
+        }
+      }
+    };
+
+    // Listen for localStorage events from other windows/services
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   // Don't render children until initialized on client side
   if (typeof window !== 'undefined' && !isInitialized) {
@@ -223,6 +269,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           type: "LOGIN_SUCCESS",
           payload: { token: res.data }
         });
+
+        // Automatically fetch user info after successful login
+        try {
+          await getInfo();
+        } catch (error) {
+          console.warn("Failed to fetch user info after login:", error);
+        }
       } else {
         dispatch({ type: "LOGIN_FAILURE" });
         throw new Error(res?.msg || "Login failed");
