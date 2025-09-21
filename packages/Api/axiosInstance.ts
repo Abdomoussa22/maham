@@ -14,12 +14,16 @@ export const getToken = (): string | null => {
 export const setToken = (token: string): void => {
   if (typeof window !== 'undefined') {
     localStorage.setItem('token', token);
+    // Also set as cookie for middleware
+    document.cookie = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`; // 7 days
   }
 };
 
 export const removeToken = (): void => {
   if (typeof window !== 'undefined') {
     localStorage.removeItem('token');
+    // Also remove cookie
+    document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT';
   }
 };
 

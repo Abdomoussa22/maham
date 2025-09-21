@@ -141,7 +141,10 @@ const AuthContext = createContext<{
 export const useAuthStore = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuthStore must be used within an AuthProvider");
+    throw new Error(
+      "useAuthStore must be used within an AuthProvider. " +
+      "Make sure to wrap your component tree with <AuthProvider> in your layout.tsx file."
+    );
   }
   return context;
 };
@@ -152,27 +155,48 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
+  const [isInitialized, setIsInitialized] = React.useState(false);
 
   // Initialize auth state from localStorage
   useEffect(() => {
+    // Only run on client side
+    if (typeof window === 'undefined') return;
+
     const token = getToken();
     const userInfo = getUserInfo();
+
+    // Sync token to cookie if it exists
+    if (token) {
+      setToken(token);
+    }
 
     dispatch({
       type: "INITIALIZE_AUTH",
       payload: { token, userInfo }
     });
-  }, []);
 
-  // Generate clientId if not exists
-  useEffect(() => {
+    // Generate clientId if not exists
     if (!state.clientId) {
-      const clientId = typeof window !== 'undefined' && window.crypto?.randomUUID
+      const clientId = window.crypto?.randomUUID
         ? window.crypto.randomUUID()
         : Math.random().toString(36).substring(2) + Date.now().toString(36);
       dispatch({ type: "SET_CLIENT_ID", payload: clientId });
     }
+
+    setIsInitialized(true);
   }, [state.clientId]);
+
+  // Don't render children until initialized on client side
+  if (typeof window !== 'undefined' && !isInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+          <p className="text-sm text-gray-600">Initializing...</p>
+        </div>
+      </div>
+    );
+  }
 
   const login = async (userInfo: {
     username: string;
