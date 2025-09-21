@@ -7,29 +7,20 @@ import Script from "next/script";
 
 export const metadata: Metadata = { title: "Boulevard Mangement" };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          storageKey="maham-theme"
-        >
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="maham-theme">
           <ThemeSync />
           {children}
           <Toaster position="top-right" />
 
-          {/* ===== مزامنة ارتفاع الميكرو-أب مع المضيف (بدون تغيير أي منطق آخر) ===== */}
+          {/* يرسل ارتفاع المايكرو-أب للمضيف + يرد على طلب HOST_REQUEST_HEIGHT */}
           <Script id="microapp-height-sync" strategy="afterInteractive">
             {`
 (function () {
-  const APP_ID = "boulevard"; // غيّره لو اسم app مختلف في IframeHost
+  const APP_ID = "boulevard"; // 👈 غيّرها في كل أب بحسب المعرف اللي تستخدمه في IframeHost
   var ro, mo;
   function sendHeight() {
     try {
@@ -44,30 +35,20 @@ export default function RootLayout({
       );
     } catch (e) {}
   }
-  // أرسل فور التحميل
   if (document.readyState === "complete" || document.readyState === "interactive") {
     setTimeout(sendHeight, 0);
   } else {
     window.addEventListener("DOMContentLoaded", sendHeight, { once: true });
   }
-  // راقب تغيّر الحجم والمحتوى
-  try {
-    ro = new ResizeObserver(function () { sendHeight(); });
-    ro.observe(document.documentElement);
-  } catch (e) {}
-  try {
-    mo = new MutationObserver(function () { sendHeight(); });
-    mo.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true });
-  } catch (e) {}
+  try { ro = new ResizeObserver(function () { sendHeight(); }); ro.observe(document.documentElement); } catch (e) {}
+  try { mo = new MutationObserver(function () { sendHeight(); }); mo.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true }); } catch (e) {}
   window.addEventListener("resize", sendHeight);
-  // لو المضيف طلب الارتفاع
   window.addEventListener("message", function (e) {
     if (e && e.data && e.data.type === "HOST_REQUEST_HEIGHT") { sendHeight(); }
   });
 })();
             `}
           </Script>
-          {/* =============================================================== */}
         </ThemeProvider>
       </body>
     </html>

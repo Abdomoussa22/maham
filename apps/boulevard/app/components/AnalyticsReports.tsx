@@ -17,6 +17,20 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+/** ===== util: طبع أي استجابة إلى Array مهما كان شكلها ===== */
+function toArray<T = any>(input: any): T[] {
+  const candidates = [
+    input,
+    input?.data,
+    input?.data?.items,
+    input?.items,
+    input?.results,
+    input?.payload,
+  ];
+  for (const c of candidates) if (Array.isArray(c)) return c as T[];
+  return [];
+}
+
 /** ================== Types ================== */
 interface AnalyticsData {
   totalSeasons: number;
@@ -134,35 +148,25 @@ export default function AnalyticsReports() {
     try {
       setLoading(true);
       setError(null);
-      const [seasonsResponse, zonesResponse, shopsResponse] = await Promise.all(
-        [
-          boulevardApi.seasons.getAll(),
-          boulevardApi.zones.getAll(),
-          boulevardApi.shops.getAll(),
-        ]
-      );
+      const [seasonsResponse, zonesResponse, shopsResponse] = await Promise.all([
+        boulevardApi.seasons.getAll(),
+        boulevardApi.zones.getAll(),
+        boulevardApi.shops.getAll(),
+      ]);
 
-      const seasonsData =
-        (seasonsResponse as any).data ?? seasonsResponse ?? [];
-      const zonesData = (zonesResponse as any).data ?? zonesResponse ?? [];
-      const shopsData = (shopsResponse as any).data ?? shopsResponse ?? [];
+      // ✅ طبّع الاستجابات إلى Arrays آمنة
+      const seasonsData = toArray<BlvBoulevardSeason>(seasonsResponse);
+      const zonesData = toArray<BlvBoulevardSeasonZone>(zonesResponse);
+      const shopsData = toArray<BlvBoulevardShop>(shopsResponse);
 
       setSeasons(seasonsData);
       setZones(zonesData);
       setShops(shopsData);
 
-      const activeShops = shopsData.filter(
-        (s: BlvBoulevardShop) => s.is_active
-      ).length;
-      const totalRevenue = shopsData.reduce(
-        (sum: number, s: BlvBoulevardShop) => sum + (s.monthly_rent || 0),
-        0
-      );
-      const occupiedShops = shopsData.filter(
-        (s: BlvBoulevardShop) => (s.owner_name ?? "").trim().length > 0
-      ).length;
-      const occupancyRate =
-        shopsData.length > 0 ? (occupiedShops / shopsData.length) * 100 : 0;
+      const activeShops = shopsData.filter((s) => s.is_active).length;
+      const totalRevenue = shopsData.reduce((sum, s) => sum + (s.monthly_rent || 0), 0);
+      const occupiedShops = shopsData.filter((s) => (s.owner_name ?? "").trim().length > 0).length;
+      const occupancyRate = shopsData.length > 0 ? (occupiedShops / shopsData.length) * 100 : 0;
 
       setAnalytics({
         totalSeasons: seasonsData.length,
@@ -181,6 +185,11 @@ export default function AnalyticsReports() {
     }
   }
 
+  // ✅ حرّاس لضمان إننا بنتعامل مع Arrays
+  const seasonsList = Array.isArray(seasons) ? seasons : [];
+  const zonesList = Array.isArray(zones) ? zones : [];
+  const shopsList = Array.isArray(shops) ? shops : [];
+
   async function generateReport(type: "revenue" | "occupancy") {
     try {
       const payload =
@@ -188,7 +197,7 @@ export default function AnalyticsReports() {
           ? {
               range: dateRange,
               totalRevenue: analytics.totalRevenue,
-              byShop: shops.map((s) => ({
+              byShop: shopsList.map((s) => ({
                 id: s.id,
                 name: s.shop_name,
                 monthly_rent: s.monthly_rent,
@@ -198,8 +207,8 @@ export default function AnalyticsReports() {
           : {
               totalShops: analytics.totalShops,
               occupancyRate: analytics.occupancyRate,
-              occupied: shops.filter((s) => (s.owner_name ?? "").trim()).length,
-              empty: shops.filter((s) => !(s.owner_name ?? "").trim()).length,
+              occupied: shopsList.filter((s) => (s.owner_name ?? "").trim()).length,
+              empty: shopsList.filter((s) => !(s.owner_name ?? "").trim()).length,
             };
 
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -236,14 +245,11 @@ export default function AnalyticsReports() {
         endDate: dateRange.endDate,
       },
     ];
-    csvDownload(
-      `analytics_${dateRange.startDate}_${dateRange.endDate}.csv`,
-      rows
-    );
+    csvDownload(`analytics_${dateRange.startDate}_${dateRange.endDate}.csv`, rows);
   }
 
   const inactiveShops = analytics.totalShops - analytics.activeShops;
-  const availableZones = zones.filter((z) => z.is_available).length;
+  const availableZones = zonesList.filter((z) => z.is_available).length;
   const unavailableZones = analytics.totalZones - availableZones;
 
   if (loading) {
@@ -271,12 +277,9 @@ export default function AnalyticsReports() {
       {/* ======= Header / Controls ======= */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            Analytics & Reports
-          </h2>
+          <h2 className="text-xl font-semibold tracking-tight">Analytics & Reports</h2>
           <p className="text-sm text-muted-foreground">
-            Comprehensive analytics and reporting dashboard for business
-            insights
+            Comprehensive analytics and reporting dashboard for business insights
           </p>
         </div>
 
@@ -301,7 +304,9 @@ export default function AnalyticsReports() {
                 setPreset(v);
               }
             }}
-            className={`rounded-lg border bg-background px-3 py-2 ${preset !== "custom" ? "ring-2 ring-primary/20" : ""}`}
+            className={`rounded-lg border bg-background px-3 py-2 ${
+              preset !== "custom" ? "ring-2 ring-primary/20" : ""
+            }`}
             aria-label="Date Range Preset"
           >
             {PRESETS.map((p) => (
@@ -332,11 +337,7 @@ export default function AnalyticsReports() {
           >
             <CloudDownload className="h-4 w-4" /> Export CSV
           </Button>
-          <Button
-            variant="ghost"
-            onClick={loadAnalytics}
-            className="inline-flex items-center gap-2"
-          >
+          <Button variant="ghost" onClick={loadAnalytics} className="inline-flex items-center gap-2">
             <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
         </div>
@@ -350,77 +351,34 @@ export default function AnalyticsReports() {
 
       {/* ======= KPI Row ======= */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <StatCard
-          title="Total Seasons"
-          value={analytics.totalSeasons}
-          hint="Active seasons in system"
-        />
-        <StatCard
-          title="Total Zones"
-          value={analytics.totalZones}
-          hint="Available zones"
-        />
-        <StatCard
-          title="Total Shops"
-          value={analytics.totalShops}
-          hint="Registered shops"
-        />
-        <StatCard
-          title="Active Shops"
-          value={analytics.activeShops}
-          hint="Currently active"
-        />
-        <StatCard
-          title="Monthly Revenue"
-          value={fmtMoney(analytics.totalRevenue)}
-          hint="Total monthly income"
-        />
-        <StatCard
-          title="Occupancy Rate"
-          value={`${analytics.occupancyRate.toFixed(1)}%`}
-          hint="Shops with tenants"
-        />
+        <StatCard title="Total Seasons" value={analytics.totalSeasons} hint="Active seasons in system" />
+        <StatCard title="Total Zones" value={analytics.totalZones} hint="Available zones" />
+        <StatCard title="Total Shops" value={analytics.totalShops} hint="Registered shops" />
+        <StatCard title="Active Shops" value={analytics.activeShops} hint="Currently active" />
+        <StatCard title="Monthly Revenue" value={fmtMoney(analytics.totalRevenue)} hint="Total monthly income" />
+        <StatCard title="Occupancy Rate" value={`${analytics.occupancyRate.toFixed(1)}%`} hint="Shops with tenants" />
       </div>
 
       {/* ======= Small analytics ======= */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <MiniCard title="Shops by Status">
-          <Bar
-            label="Active"
-            value={analytics.activeShops}
-            total={analytics.totalShops}
-          />
-          <Bar
-            label="Inactive"
-            value={analytics.totalShops - analytics.activeShops}
-            total={analytics.totalShops}
-          />
+          <Bar label="Active" value={analytics.activeShops} total={analytics.totalShops} />
+          <Bar label="Inactive" value={inactiveShops} total={analytics.totalShops} />
         </MiniCard>
 
         <MiniCard title="Zones Availability">
-          <Bar
-            label="Available"
-            value={zones.filter((z) => z.is_available).length}
-            total={analytics.totalZones}
-          />
-          <Bar
-            label="Unavailable"
-            value={
-              analytics.totalZones - zones.filter((z) => z.is_available).length
-            }
-            total={analytics.totalZones}
-          />
+          <Bar label="Available" value={availableZones} total={analytics.totalZones} />
+          <Bar label="Unavailable" value={unavailableZones} total={analytics.totalZones} />
         </MiniCard>
 
         <MiniCard title="Revenue per Zone (avg)">
           <div className="space-y-2 text-sm">
-            {zones.slice(0, 6).map((z) => {
-              const zoneShops = shops.filter((s) => s.zone_id === z.id);
+            {zonesList.slice(0, 6).map((z) => {
+              const zoneShops = shopsList.filter((s) => s.zone_id === z.id);
               const avg =
                 zoneShops.length > 0
                   ? Math.round(
-                      zoneShops.reduce((a, b) => a + (b.monthly_rent || 0), 0) /
-                        zoneShops.length
+                      zoneShops.reduce((a, b) => a + (b.monthly_rent || 0), 0) / zoneShops.length
                     )
                   : 0;
               return (
@@ -430,9 +388,7 @@ export default function AnalyticsReports() {
                 </div>
               );
             })}
-            {zones.length === 0 && (
-              <div className="text-muted-foreground">No zones.</div>
-            )}
+            {zonesList.length === 0 && <div className="text-muted-foreground">No zones.</div>}
           </div>
         </MiniCard>
       </div>
@@ -441,14 +397,12 @@ export default function AnalyticsReports() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <MiniCard title="Recent Seasons">
           <div className="space-y-2">
-            {seasons.slice(0, 6).map((s) => (
+            {seasonsList.slice(0, 6).map((s) => (
               <div
                 key={s.id}
                 className="flex items-center justify-between rounded-lg border px-3 py-2 bg-background"
               >
-                <span className="font-medium truncate">
-                  {(s as any).name ?? s.id}
-                </span>
+                <span className="font-medium truncate">{(s as any).name ?? s.id}</span>
                 <span
                   className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${
                     (s as any).is_active
@@ -460,18 +414,15 @@ export default function AnalyticsReports() {
                 </span>
               </div>
             ))}
-            {seasons.length === 0 && (
-              <div className="text-muted-foreground">No seasons yet.</div>
-            )}
+            {seasonsList.length === 0 && <div className="text-muted-foreground">No seasons yet.</div>}
           </div>
         </MiniCard>
 
         <MiniCard title="Zone Utilization">
           <div className="space-y-3">
-            {zones.slice(0, 6).map((z) => {
-              const zShops = shops.filter((s) => s.zone_id === z.id);
-              const util =
-                z.max_shops > 0 ? (zShops.length / z.max_shops) * 100 : 0;
+            {zonesList.slice(0, 6).map((z) => {
+              const zShops = shopsList.filter((s) => s.zone_id === z.id);
+              const util = z.max_shops > 0 ? (zShops.length / z.max_shops) * 100 : 0;
               return (
                 <div key={z.id}>
                   <div className="flex justify-between text-sm">
@@ -479,17 +430,12 @@ export default function AnalyticsReports() {
                     <span className="tabular-nums">{util.toFixed(0)}%</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-muted">
-                    <div
-                      className="h-2 rounded-full bg-primary"
-                      style={{ width: `${util}%` }}
-                    />
+                    <div className="h-2 rounded-full bg-primary" style={{ width: `${util}%` }} />
                   </div>
                 </div>
               );
             })}
-            {zones.length === 0 && (
-              <div className="text-muted-foreground">No zones yet.</div>
-            )}
+            {zonesList.length === 0 && <div className="text-muted-foreground">No zones yet.</div>}
           </div>
         </MiniCard>
       </div>
@@ -503,10 +449,7 @@ export default function AnalyticsReports() {
         size="md"
         footer={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => setOpenCustomRange(false)}
-            >
+            <Button variant="secondary" onClick={() => setOpenCustomRange(false)}>
               Close
             </Button>
             <Button
@@ -528,9 +471,7 @@ export default function AnalyticsReports() {
               type="date"
               className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
               value={dateRange.startDate}
-              onChange={(e) =>
-                setDateRange((r) => ({ ...r, startDate: e.target.value }))
-              }
+              onChange={(e) => setDateRange((r) => ({ ...r, startDate: e.target.value }))}
             />
           </div>
           <div>
@@ -539,9 +480,7 @@ export default function AnalyticsReports() {
               type="date"
               className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
               value={dateRange.endDate}
-              onChange={(e) =>
-                setDateRange((r) => ({ ...r, endDate: e.target.value }))
-              }
+              onChange={(e) => setDateRange((r) => ({ ...r, endDate: e.target.value }))}
             />
           </div>
         </form>
@@ -606,10 +545,7 @@ function Bar({
         </span>
       </div>
       <div className="w-full h-2 rounded-full bg-muted">
-        <div
-          className="h-2 rounded-full bg-primary"
-          style={{ width: `${pct}%` }}
-        />
+        <div className="h-2 rounded-full bg-primary" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

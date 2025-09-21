@@ -11,6 +11,20 @@ import {
 import { Button, Modal, toast } from "@maham/ui";
 import { Plus, Pencil, Trash2, Search, MapPin } from "lucide-react";
 
+// ---- NEW: util لتطبيع أي استجابة إلى Array
+function toArray<T = any>(input: any): T[] {
+  const candidates = [
+    input,
+    input?.data,
+    input?.data?.items,
+    input?.items,
+    input?.results,
+    input?.payload,
+  ];
+  for (const c of candidates) if (Array.isArray(c)) return c as T[];
+  return [];
+}
+
 export default function ZoneManagement() {
   const [zones, setZones] = useState<BlvBoulevardSeasonZone[]>([]);
   const [seasons, setSeasons] = useState<BlvBoulevardSeason[]>([]);
@@ -20,11 +34,9 @@ export default function ZoneManagement() {
   // Modals
   const [openCreate, setOpenCreate] = useState(false);
   const [openEdit, setOpenEdit] = useState<BlvBoulevardSeasonZone | null>(null);
-  const [openDelete, setOpenDelete] = useState<BlvBoulevardSeasonZone | null>(
-    null
-  );
+  const [openDelete, setOpenDelete] = useState<BlvBoulevardSeasonZone | null>(null);
 
-  // Filters (اختياري)
+  // Filters
   const [query, setQuery] = useState("");
   const [seasonFilter, setSeasonFilter] = useState<number | "all">("all");
 
@@ -51,12 +63,17 @@ export default function ZoneManagement() {
         boulevardApi.zones.getAll(),
         boulevardApi.seasons.getAll(),
       ]);
-      setZones((zonesResponse as any).data ?? zonesResponse ?? []);
-      setSeasons((seasonsResponse as any).data ?? seasonsResponse ?? []);
+
+      // ---- CHANGED: استخدم util بدل التعيين المباشر
+      setZones(toArray<BlvBoulevardSeasonZone>(zonesResponse));
+      setSeasons(toArray<BlvBoulevardSeason>(seasonsResponse));
     } catch (err: any) {
       setError("Failed to load data");
       console.error(err);
       toast.error({ title: "Load failed", description: err?.message ?? "" });
+      // ضمان ألا تنهار الواجهة
+      setZones([]);
+      setSeasons([]);
     } finally {
       setLoading(false);
     }
@@ -98,8 +115,6 @@ export default function ZoneManagement() {
   async function confirmDelete() {
     if (!openDelete) return;
     try {
-      // بعض الـ APIs تتوقع مصفوفة IDs — لو عندك كده غيّر للسطر التالي:
-      // await boulevardApi.zones.delete([openDelete.id] as any);
       await boulevardApi.zones.delete(openDelete.id as any);
       toast.success("Zone deleted");
       setOpenDelete(null);
@@ -128,11 +143,12 @@ export default function ZoneManagement() {
     });
   }
 
-  const filtered = zones.filter((z) => {
+  // ---- CHANGED: حارس قبل filter
+  const zonesList = Array.isArray(zones) ? zones : [];
+  const filtered = zonesList.filter((z) => {
     const text = `${z.zone_name} ${z.zone_description ?? ""}`.toLowerCase();
     const matchesText = !query || text.includes(query.toLowerCase());
-    const matchesSeason =
-      seasonFilter === "all" || z.season_id === seasonFilter;
+    const matchesSeason = seasonFilter === "all" || z.season_id === seasonFilter;
     return matchesText && matchesSeason;
   });
 
@@ -141,10 +157,7 @@ export default function ZoneManagement() {
       <div className="rounded-2xl border bg-card p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="rounded-xl border bg-background/40 p-4 space-y-3"
-            >
+            <div key={i} className="rounded-xl border bg-background/40 p-4 space-y-3">
               <div className="h-5 w-2/3 rounded bg-muted" />
               <div className="h-4 w-1/2 rounded bg-muted" />
               <div className="h-24 rounded bg-muted" />
@@ -160,12 +173,8 @@ export default function ZoneManagement() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b pb-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold tracking-tight">
-            Zone Management
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Manage and configure zones within the boulevard system
-          </p>
+          <h2 className="text-xl font-semibold tracking-tight">Zone Management</h2>
+          <p className="text-sm text-muted-foreground">Manage and configure zones within the boulevard system</p>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
           <div className="relative grow sm:w-72">
@@ -180,23 +189,14 @@ export default function ZoneManagement() {
           <select
             className="rounded-lg border bg-background px-3 py-2"
             value={seasonFilter}
-            onChange={(e) =>
-              setSeasonFilter(
-                e.target.value === "all" ? "all" : Number(e.target.value)
-              )
-            }
+            onChange={(e) => setSeasonFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
           >
             <option value="all">All seasons</option>
-            {seasons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
+            {(Array.isArray(seasons) ? seasons : []).map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
-          <Button
-            className="whitespace-nowrap inline-flex items-center gap-2"
-            onClick={beginCreate}
-          >
+          <Button className="whitespace-nowrap inline-flex items-center gap-2" onClick={beginCreate}>
             <Plus className="h-4 w-4" /> Add Zone
           </Button>
         </div>
@@ -211,53 +211,29 @@ export default function ZoneManagement() {
       {/* Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {filtered.map((zone) => (
-          <article
-            key={zone.id}
-            className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm"
-          >
+          <article key={zone.id} className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-base font-semibold truncate">
-                  {zone.zone_name}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-                  {zone.zone_description || "—"}
-                </p>
+                <h3 className="text-base font-semibold truncate">{zone.zone_name}</h3>
+                <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{zone.zone_description || "—"}</p>
                 <div className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
                   <div>Area: {zone.zone_area} sqm</div>
                   <div>Max shops: {zone.max_shops}</div>
                   <div>Price: {zone.rental_price_per_sqm}/sqm</div>
                   <div className="inline-flex items-center gap-2">
-                    <span
-                      className={`h-2 w-2 rounded-full ${zone.is_available ? "bg-emerald-500" : "bg-red-500"}`}
-                    />
-                    <span className="text-muted-foreground">
-                      {zone.is_available ? "Available" : "Unavailable"}
-                    </span>
+                    <span className={`h-2 w-2 rounded-full ${zone.is_available ? "bg-emerald-500" : "bg-red-500"}`} />
+                    <span className="text-muted-foreground">{zone.is_available ? "Available" : "Unavailable"}</span>
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
-                <MapPin className="h-3.5 w-3.5" />
-                <span className="ms-1">Season #{zone.season_id}</span>
-              </span>
+              <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" /><span className="ms-1">Season #{zone.season_id}</span></span>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="inline-flex items-center gap-2"
-                onClick={() => beginEdit(zone)}
-              >
+              <Button variant="secondary" size="sm" className="inline-flex items-center gap-2" onClick={() => beginEdit(zone)}>
                 <Pencil className="h-4 w-4" /> Edit
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                className="inline-flex items-center gap-2"
-                onClick={() => setOpenDelete(zone)}
-              >
+              <Button variant="destructive" size="sm" className="inline-flex items-center gap-2" onClick={() => setOpenDelete(zone)}>
                 <Trash2 className="h-4 w-4" /> Delete
               </Button>
             </div>
@@ -266,9 +242,7 @@ export default function ZoneManagement() {
       </div>
 
       {filtered.length === 0 && !loading && (
-        <div className="rounded-xl border bg-background/40 p-8 text-center text-muted-foreground">
-          No zones match your filters.
-        </div>
+        <div className="rounded-xl border bg-background/40 p-8 text-center text-muted-foreground">No zones match your filters.</div>
       )}
 
       {/* Create Modal */}
@@ -278,22 +252,9 @@ export default function ZoneManagement() {
         title="Add New Zone"
         description="Create a zone and link it to a season"
         size="lg"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpenCreate(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit}>Create</Button>
-          </>
-        }
+        footer={<><Button variant="secondary" onClick={() => setOpenCreate(false)}>Cancel</Button><Button onClick={handleSubmit}>Create</Button></>}
       >
-        <ZoneForm
-          seasons={seasons}
-          form={formData}
-          setForm={setFormData}
-          onSubmit={handleSubmit}
-          submitLabel="Create Zone"
-        />
+        <ZoneForm seasons={seasons} form={formData} setForm={setFormData} onSubmit={handleSubmit} submitLabel="Create Zone" />
       </Modal>
 
       {/* Edit Modal */}
@@ -303,22 +264,9 @@ export default function ZoneManagement() {
         title="Edit Zone"
         description={openEdit?.zone_name}
         size="lg"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpenEdit(null)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit}>Save changes</Button>
-          </>
-        }
+        footer={<><Button variant="secondary" onClick={() => setOpenEdit(null)}>Cancel</Button><Button onClick={handleSubmit}>Save changes</Button></>}
       >
-        <ZoneForm
-          seasons={seasons}
-          form={formData}
-          setForm={setFormData}
-          onSubmit={handleSubmit}
-          submitLabel="Save"
-        />
+        <ZoneForm seasons={seasons} form={formData} setForm={setFormData} onSubmit={handleSubmit} submitLabel="Save" />
       </Modal>
 
       {/* Delete Modal */}
@@ -326,26 +274,11 @@ export default function ZoneManagement() {
         open={!!openDelete}
         onClose={() => setOpenDelete(null)}
         title="Delete zone?"
-        description={
-          openDelete
-            ? `This will permanently delete “${openDelete.zone_name}”.`
-            : undefined
-        }
+        description={openDelete ? `This will permanently delete “${openDelete.zone_name}”.` : undefined}
         size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpenDelete(null)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={confirmDelete}>
-              Delete
-            </Button>
-          </>
-        }
+        footer={<><Button variant="secondary" onClick={() => setOpenDelete(null)}>Cancel</Button><Button variant="destructive" onClick={confirmDelete}>Delete</Button></>}
       >
-        <p className="text-sm text-muted-foreground">
-          You can’t undo this action.
-        </p>
+        <p className="text-sm text-muted-foreground">You can’t undo this action.</p>
       </Modal>
     </section>
   );
@@ -377,16 +310,12 @@ function ZoneForm({
         <select
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
           value={form.season_id}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, season_id: Number(e.target.value) }))
-          }
+          onChange={(e) => setForm((f) => ({ ...f, season_id: Number(e.target.value) }))}
           required
         >
           <option value={0}>Select season</option>
-          {seasons.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
+          {(Array.isArray(seasons) ? seasons : []).map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
           ))}
         </select>
       </div>
@@ -396,9 +325,7 @@ function ZoneForm({
         <input
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
           value={form.zone_name}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, zone_name: e.target.value }))
-          }
+          onChange={(e) => setForm((f) => ({ ...f, zone_name: e.target.value }))}
           required
         />
       </div>
@@ -409,9 +336,7 @@ function ZoneForm({
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
           rows={3}
           value={form.zone_description}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, zone_description: e.target.value }))
-          }
+          onChange={(e) => setForm((f) => ({ ...f, zone_description: e.target.value }))}
         />
       </div>
 
@@ -421,9 +346,7 @@ function ZoneForm({
           type="number"
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
           value={form.zone_area}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, zone_area: Number(e.target.value) }))
-          }
+          onChange={(e) => setForm((f) => ({ ...f, zone_area: Number(e.target.value) }))}
           required
         />
       </div>
@@ -434,9 +357,7 @@ function ZoneForm({
           type="number"
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
           value={form.max_shops}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, max_shops: Number(e.target.value) }))
-          }
+          onChange={(e) => setForm((f) => ({ ...f, max_shops: Number(e.target.value) }))}
           required
         />
       </div>
@@ -448,12 +369,7 @@ function ZoneForm({
           step="0.01"
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
           value={form.rental_price_per_sqm}
-          onChange={(e) =>
-            setForm((f) => ({
-              ...f,
-              rental_price_per_sqm: Number(e.target.value),
-            }))
-          }
+          onChange={(e) => setForm((f) => ({ ...f, rental_price_per_sqm: Number(e.target.value) }))}
           required
         />
       </div>
@@ -463,18 +379,14 @@ function ZoneForm({
           <input
             type="checkbox"
             checked={form.is_available}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, is_available: e.target.checked }))
-            }
+            onChange={(e) => setForm((f) => ({ ...f, is_available: e.target.checked }))}
           />
           Available
         </label>
       </div>
 
       <div className="sm:col-span-2 mt-2">
-        <Button type="submit" className="w-full sm:w-auto">
-          {submitLabel}
-        </Button>
+        <Button type="submit" className="w-full sm:w-auto">{submitLabel}</Button>
       </div>
     </form>
   );

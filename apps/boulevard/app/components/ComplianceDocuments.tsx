@@ -114,14 +114,14 @@ export default function ComplianceDocuments() {
       docs.map((d) =>
         d.id === openEdit.id
           ? {
-              ...d,
-              name: String(editForm.name ?? d.name),
-              type: String(editForm.type ?? d.type),
-              status: (editForm.status as DocumentRow["status"]) ?? d.status,
-              expiryDate: String(editForm.expiryDate ?? d.expiryDate),
-              version: String(editForm.version ?? d.version),
-              lastUpdated: new Date().toISOString().split("T")[0],
-            }
+            ...d,
+            name: String(editForm.name ?? d.name),
+            type: String(editForm.type ?? d.type),
+            status: (editForm.status as DocumentRow["status"]) ?? d.status,
+            expiryDate: String(editForm.expiryDate ?? d.expiryDate),
+            version: String(editForm.version ?? d.version),
+            lastUpdated: new Date().toISOString().split("T")[0],
+          }
           : d
       )
     );

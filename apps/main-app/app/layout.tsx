@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "@maham/theme/src/styles.css";
 import "./globals.css";
-// import { AppShell, cn, defaultNav } from "@maham/ui"; 
 import { ThemeProvider } from "@maham/theme/src/providers/theme-provider";
 import Script from "next/script";
 
