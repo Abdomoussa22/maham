@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, type ReactNode } from "react";
 import md5 from "crypto-js/md5";
-import { getToken, setToken, removeToken, getUserInfo, setUserInfo, removeUserInfo } from "../axiosInstance";
+import { getToken, setToken, removeToken, getUserInfo, setUserInfo, removeUserInfo, validateToken } from "../axiosInstance";
 
 interface UserInfo {
   userId: number;
@@ -175,12 +175,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       payload: { token, userInfo }
     });
 
-    // If we have a token but no user info, try to fetch user info
-    if (token && !userInfo) {
-      console.log('[AUTH STORE] Token found but no user info, fetching...');
-      getInfo().catch((error) => {
-        console.warn('[AUTH STORE] Failed to fetch user info on init:', error);
-        // If we can't get user info, the token might be invalid
+    // If we have a token, validate it and fetch user info if needed
+    if (token) {
+      console.log('[AUTH STORE] Token found, validating...');
+      validateToken().then((result) => {
+        if (result.isValid && result.userInfo) {
+          console.log('[AUTH STORE] Token validation successful');
+          dispatch({ type: "SET_USER_INFO", payload: result.userInfo });
+        } else {
+          console.warn('[AUTH STORE] Token validation failed, clearing authentication');
+          removeToken();
+          removeUserInfo();
+          dispatch({ type: "LOGOUT" });
+        }
+      }).catch((error) => {
+        console.warn('[AUTH STORE] Token validation error:', error);
         removeToken();
         removeUserInfo();
         dispatch({ type: "LOGOUT" });
@@ -221,6 +230,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (!newToken) {
           dispatch({ type: "LOGOUT" });
         }
+      } else if (e.key === 'userInfo') {
+        const newUserInfo = e.newValue ? JSON.parse(e.newValue) : null;
+
+        console.log('[AUTH STORE] Cross-service user info update detected:', {
+          hasUserInfo: !!newUserInfo
+        });
+
+        if (newUserInfo) {
+          dispatch({ type: "SET_USER_INFO", payload: newUserInfo });
+        } else {
+          // If userInfo was removed but token still exists, clear everything
+          const currentToken = getToken();
+          if (!currentToken) {
+            dispatch({ type: "LOGOUT" });
+          }
+        }
       }
     };
 
@@ -231,6 +256,35 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       window.removeEventListener('storage', handleStorageChange);
     };
   }, []);
+
+  // Add focus listener to re-validate authentication when user returns to tab
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleFocus = () => {
+      const currentToken = getToken();
+      const currentUserInfo = getUserInfo();
+
+      // Only re-validate if we have a token but missing user info
+      if (currentToken && !state.userInfo) {
+        console.log('[AUTH STORE] Window focused, re-validating authentication...');
+        validateToken().then((result) => {
+          if (result.isValid && result.userInfo) {
+            console.log('[AUTH STORE] Re-validation successful');
+            dispatch({ type: "SET_USER_INFO", payload: result.userInfo });
+          }
+        }).catch((error) => {
+          console.warn('[AUTH STORE] Re-validation failed:', error);
+        });
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [state.userInfo]);
 
   // Don't render children until initialized on client side
   if (typeof window !== 'undefined' && !isInitialized) {
@@ -273,8 +327,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Automatically fetch user info after successful login
         try {
           await getInfo();
+          console.log('[AUTH STORE] User info fetched successfully after login');
         } catch (error) {
-          console.warn("Failed to fetch user info after login:", error);
+          console.warn('[AUTH STORE] Failed to fetch user info after login:', error);
+          // Try token validation as fallback
+          try {
+            const validationResult = await validateToken();
+            if (validationResult.isValid && validationResult.userInfo) {
+              console.log('[AUTH STORE] User info retrieved via token validation');
+              dispatch({ type: "SET_USER_INFO", payload: validationResult.userInfo });
+            }
+          } catch (validationError) {
+            console.warn('[AUTH STORE] Token validation also failed:', validationError);
+          }
         }
       } else {
         dispatch({ type: "LOGIN_FAILURE" });

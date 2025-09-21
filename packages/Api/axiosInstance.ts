@@ -106,12 +106,62 @@ export const getUserInfo = () => {
 export const setUserInfo = (userInfo: any) => {
   if (typeof window !== 'undefined') {
     localStorage.setItem('userInfo', JSON.stringify(userInfo));
+
+    // Broadcast user info update to other microservices
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'userInfo',
+      newValue: JSON.stringify(userInfo),
+      storageArea: localStorage
+    }));
   }
 };
 
 export const removeUserInfo = () => {
   if (typeof window !== 'undefined') {
     localStorage.removeItem('userInfo');
+
+    // Broadcast user info removal to other microservices
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'userInfo',
+      newValue: null,
+      storageArea: localStorage
+    }));
+  }
+};
+
+// Token validation utility
+export const validateToken = async (): Promise<{ isValid: boolean; userInfo?: any }> => {
+  const token = getToken();
+
+  if (!token) {
+    return { isValid: false };
+  }
+
+  try {
+    // Test token validity by making a simple API call
+    const response = await api.get('/getInfo');
+
+    if (response && response.data && response.data.user) {
+      const userInfo = {
+        userId: response.data.user.userId || 0,
+        userName: response.data.user.userName || "",
+        nickName: response.data.user.nickName || "",
+        avatar: response.data.user.avatar || "",
+        roles: response.data.roles && response.data.roles.length > 0 ? response.data.roles : ["ROLE_DEFAULT"],
+        permissions: response.data.permissions || [],
+        deptId: response.data.user.deptId || 0,
+        companyID: response.data.user.companyID || 0,
+        branchID: response.data.user.branchID || 0,
+      };
+
+      setUserInfo(userInfo);
+      return { isValid: true, userInfo };
+    }
+
+    return { isValid: false };
+  } catch (error) {
+    console.warn('[TOKEN VALIDATION] Token validation failed:', error);
+    return { isValid: false };
   }
 };
 
@@ -259,9 +309,9 @@ api.interceptors.response.use(
       message = 'Access forbidden (403)';
     } else if (response?.status === 401) {
       console.warn(`[${currentService.toUpperCase()} SERVICE] Unauthorized - redirecting to login`);
-      removeToken();
-      removeUserInfo();
-      redirectToLogin();
+      // removeToken();
+      // removeUserInfo();
+      // redirectToLogin();
       message = 'Unauthorized access (401)';
     } else if (message === 'Network Error') {
       message = `[${currentService}] Backend API connection error`;
