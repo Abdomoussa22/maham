@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@maham/ui";
-import { AuthProvider, useAuthStore } from "@maham/api";
+import { useAuthStore } from "@maham/api";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
@@ -125,9 +125,5 @@ function LoginFormContent() {
 }
 
 export default function LoginPage() {
-  return (
-    <AuthProvider>
-      <LoginFormContent />
-    </AuthProvider>
-  );
+  return <LoginFormContent />;
 }
