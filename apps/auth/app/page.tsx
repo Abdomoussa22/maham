@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function AuthHomePage() {
-  const router = useRouter();
+  // const router = useRouter();
 
-  useEffect(() => {
-    // Redirect to login page by default
-    router.push("/login");
-  }, [router]);
+  // useEffect(() => {
+  //   // Redirect to login page by default
+  //   router.push("/login");
+  // }, [router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">

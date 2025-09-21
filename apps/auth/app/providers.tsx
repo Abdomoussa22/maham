@@ -3,6 +3,7 @@
 import { AuthProvider } from "@maham/api";
 import { ThemeProvider } from "@maham/theme/src/providers/theme-provider";
 import { type ReactNode } from "react";
+import ClientOnly from "./components/ClientOnly";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -10,10 +11,12 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <AuthProvider>
-      <ThemeProvider>
-        {children}
-      </ThemeProvider>
-    </AuthProvider>
+    <ClientOnly>
+      <AuthProvider>
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
+      </AuthProvider>
+    </ClientOnly>
   );
 }

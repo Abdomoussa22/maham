@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo, memo } from "react";
 import { useRouter } from "next/navigation";
 import { PiArrowRightBold } from "react-icons/pi";
 import * as Yup from "yup";
@@ -11,6 +11,74 @@ import { CheckboxFormik } from "../inputs/checkbox-formik"
 import { FormikForm } from "./formik-form";
 import Link from "next/link";
 import Image from "next/image";
+
+// Memoized Captcha Section Component to prevent unnecessary rerenders
+const CaptchaSection = memo(({ captchaImg, loading, onRefresh }: {
+  captchaImg: string | null;
+  loading: boolean;
+  onRefresh: () => void;
+}) => (
+  <div>
+    <div className="flex items-center gap-4 mb-2">
+      {captchaImg ? (
+        <Image
+          src={captchaImg}
+          width={100}
+          height={60}
+          alt="Captcha"
+          onClick={onRefresh}
+          className="cursor-pointer border rounded-lg"
+        />
+      ) : (
+        <div className="text-sm text-gray-500">
+          {loading ? (
+            <div className="w-[150px] h-[50px] flex items-center justify-center border rounded-lg bg-gray-100">
+              <svg
+                className="animate-spin h-6 w-6 text-blue-600"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                ></path>
+              </svg>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">Click to reload captcha</p>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRefresh}
+        className="text-xs text-blue-600 hover:underline"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <TextBoxFormik
+      name="captcha"
+      label=""
+      type="text"
+      placeholder="Enter captcha text"
+    />
+  </div>
+));
+
+CaptchaSection.displayName = 'CaptchaSection';
+
 export default function LoginForm() {
   const [captchaImg, setCaptchaImg] = useState<string | null>(null);
   const [captchaUuid, setCaptchaUuid] = useState<string | null>(null);
@@ -27,74 +95,75 @@ export default function LoginForm() {
     }
   }, [state.isAuthenticated, router]);
 
-  // Fetch captcha from API
-  const fetchCaptcha = async () => {
+  // Fetch captcha from API - memoized to prevent unnecessary rerenders
+  const fetchCaptcha = useCallback(async () => {
     try {
       setLoading(true);
-      
-      const { data } = await generateQrcode();
-      console.log("captcha image data", data);
-      console.log(`data:image/png;base64,${data.img}`);
+
+      const data = await generateQrcode();
       setCaptchaImg(`data:image/jpeg;base64,${data.img}`);
       setCaptchaUuid(data.uuid);
-
-      // if (data?.code === 200 && data?.img) {
-      //   setCaptchaUuid(data.data.uuid);
-      // }
     } catch (err) {
       console.error("❌ Error fetching captcha:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchCaptcha();
-  }, []);
+  }, [fetchCaptcha]);
 
-  console.log("captcha image", captchaImg);
+  // Memoize initial values to prevent rerenders
+  const initialValues = useMemo(() => ({
+    username: "",
+    password: "",
+    remember: false,
+    captcha: "",
+  }), []);
+
+  // Memoize validation schema to prevent rerenders
+  const validationSchema = useMemo(() => Yup.object({
+    username: Yup.string().required("Username is required"),
+    password: Yup.string().min(4, "Too short").required("Required"),
+    captcha: Yup.string().required("Enter captcha"),
+  }), []);
+
+  // Memoize submit handler to prevent rerenders
+  const handleSubmit = useCallback(async (values: any, { setSubmitting }: any) => {
+    try {
+      setLoginError(null);
+      setSubmitting(true);
+
+      // Login using the auth store
+      await login({
+        username: values.username,
+        password: values.password,
+        code: values.captcha,
+        uuid: captchaUuid || "",
+      });
+
+      // Get user info after successful login
+      await getInfo();
+
+      // Redirect to home page
+      router.push("/");
+    } catch (error: any) {
+      console.error("❌ Login error:", error);
+      setLoginError(error.message || "Login failed. Please try again.");
+
+      // Refresh captcha on error
+      fetchCaptcha();
+    } finally {
+      setSubmitting(false);
+    }
+  }, [login, getInfo, router, captchaUuid, fetchCaptcha]);
 
   return (
     <FormikForm
-      initialValues={{
-        username: "",
-        password: "",
-        remember: false,
-        captcha: "",
-      }}
-      validationSchema={Yup.object({
-        username: Yup.string().required("Username is required"),
-        password: Yup.string().min(4, "Too short").required("Required"),
-        captcha: Yup.string().required("Enter captcha"),
-      })}
-      onSubmit={async (values: any, { setSubmitting }: any) => {
-        try {
-          setLoginError(null);
-          setSubmitting(true);
-
-          // Login using the auth store
-          await login({
-            username: values.username,
-            password: values.password,
-            code: values.captcha,
-            uuid: captchaUuid || "",
-          });
-
-          // Get user info after successful login
-          await getInfo();
-
-          // Redirect to home page
-          router.push("/");
-        } catch (error: any) {
-          console.error("❌ Login error:", error);
-          setLoginError(error.message || "Login failed. Please try again.");
-
-          // Refresh captcha on error
-          fetchCaptcha();
-        } finally {
-          setSubmitting(false);
-        }
-      }}
+      initialValues={initialValues}
+      validationSchema={validationSchema}
+      onSubmit={handleSubmit}
     >
       {/* Error message */}
       {loginError && (
@@ -118,65 +187,11 @@ export default function LoginForm() {
         placeholder="••••••"
       />
       {/* Captcha */}
-      <div>
-        <div className="flex items-center gap-4 mb-2">
-          {captchaImg ? (
-            <Image
-              src={captchaImg}
-              width={100}
-              height={60}
-              alt="Captcha"
-              onClick={fetchCaptcha}
-              className="cursor-pointer border rounded-lg"
-            />
-          ) : (
-            <div className="text-sm text-gray-500">
-              {loading ? (
-                <>
-                  <div className="w-[150px] h-[50px] flex items-center justify-center border rounded-lg bg-gray-100">
-                    <svg
-                      className="animate-spin h-6 w-6 text-blue-600"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                      ></path>
-                    </svg>
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-gray-500">Click to reload captcha</p>
-              )}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={fetchCaptcha}
-            className="text-xs text-blue-600 hover:underline"
-          >
-            Refresh
-          </button>
-        </div>
-
-        <TextBoxFormik
-          name="captcha"
-          label=""
-          type="text"
-          placeholder="Enter captcha text"
-        />
-      </div>
+      <CaptchaSection
+        captchaImg={captchaImg}
+        loading={loading}
+        onRefresh={fetchCaptcha}
+      />
       {/* Remember + Forgot */}
       <div className="flex items-center justify-between text-sm">
         <CheckboxFormik
