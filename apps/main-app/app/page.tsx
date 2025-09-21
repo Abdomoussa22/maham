@@ -2,35 +2,14 @@
 
 import { Button } from "@maham/ui";
 import Link from "next/link";
-import React, { useEffect } from "react";
+import React from "react";
 import { useAuthStore } from "@maham/api";
 import { useRouter } from "next/navigation";
+import { AuthGuard } from "./components/AuthGuard";
 
-const Dashboard = () => {
-  const { state, logout, getInfo } = useAuthStore();
+const AuthenticatedDashboard = () => {
+  const { state, logout } = useAuthStore();
   const router = useRouter();
-
-  // Handle authentication and user info fetching
-  useEffect(() => {
-    // Wait a moment for the auth state to initialize from localStorage
-    const timer = setTimeout(() => {
-      if (!state.token) {
-        // No token, redirect to login
-        router.push("/login");
-        return;
-      }
-
-      // If we have a token but no user info, fetch it
-      if (state.token && !state.userInfo && !state.isLoading) {
-        getInfo().catch(() => {
-          // If fetching user info fails, redirect to login
-          router.push("/login");
-        });
-      }
-    }, 100); // Small delay to allow state initialization
-
-    return () => clearTimeout(timer);
-  }, [state.token, state.userInfo, state.isLoading, router, getInfo]);
 
   const handleLogout = async () => {
     try {
@@ -38,70 +17,111 @@ const Dashboard = () => {
       router.push("/login");
     } catch (error) {
       console.error("Logout error:", error);
-      // Even if logout fails, redirect to login
       router.push("/login");
     }
   };
 
-  // Show loading while checking authentication
-  if (state.isLoading || (state.token && !state.userInfo)) {
-    return (
-      <div className="min-h-[100dvh] flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show loading if no token (while redirecting)
-  if (!state.token) {
-    return (
-      <div className="min-h-[100dvh] flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Redirecting to login...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-4 p-8">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          Welcome, {state.userInfo?.nickName || state.userInfo?.userName || "User"}!
-        </h1>
-        <p className="text-gray-600">You are successfully logged in.</p>
-      </div>
-
-      <div className="flex gap-4 mb-8">
-        <Link href="/m/dashboard">
-          <Button>Go to Dashboard</Button>
-        </Link>
-        <Link href="/profile">
-          <Button variant="outline">Profile</Button>
-        </Link>
-      </div>
-
-      <div className="flex gap-4">
-        <Button onClick={handleLogout} variant="destructive">
-          Logout
-        </Button>
-      </div>
-
-      {state.userInfo && (
-        <div className="mt-8 p-4 bg-gray-50 rounded-lg max-w-md">
-          <h3 className="font-semibold mb-2">User Information:</h3>
-          <div className="text-sm text-gray-600 space-y-1">
-            <p><strong>User ID:</strong> {state.userInfo.userId}</p>
-            <p><strong>Username:</strong> {state.userInfo.userName}</p>
-            <p><strong>Roles:</strong> {state.userInfo.roles?.join(", ")}</p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <h1 className="text-xl font-semibold text-gray-900">
+                Maham Dashboard
+              </h1>
+            </div>
+            <div className="flex items-center gap-4">
+              <span className="text-sm text-gray-600">
+                Welcome, {state.userInfo?.nickName || state.userInfo?.userName}
+              </span>
+              <Button onClick={handleLogout} variant="outline" size="sm">
+                Logout
+              </Button>
+            </div>
           </div>
         </div>
-      )}
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="px-4 py-6 sm:px-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Welcome Card */}
+            <div className="col-span-full bg-white rounded-lg shadow p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                Welcome back, {state.userInfo?.nickName || state.userInfo?.userName}!
+              </h2>
+              <p className="text-gray-600">
+                You are successfully authenticated and can access all features.
+              </p>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+              <div className="space-y-3">
+                <Link href="/m/dashboard" className="block">
+                  <Button className="w-full">Main Dashboard</Button>
+                </Link>
+                <Link href="/profile" className="block">
+                  <Button variant="outline" className="w-full">View Profile</Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* User Info */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">User Information</h3>
+              <div className="space-y-2 text-sm">
+                <div>
+                  <span className="font-medium text-gray-700">User ID:</span>
+                  <span className="ml-2 text-gray-600">{state.userInfo?.userId}</span>
+                </div>
+                <div>
+                  <span className="font-medium text-gray-700">Username:</span>
+                  <span className="ml-2 text-gray-600">{state.userInfo?.userName}</span>
+                </div>
+                <div>
+                  <span className="font-medium text-gray-700">Roles:</span>
+                  <span className="ml-2 text-gray-600">
+                    {state.userInfo?.roles?.join(", ") || "No roles assigned"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* System Status */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">System Status</h3>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Authentication</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    Active
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Session</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    Valid
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
+  );
+};
+
+const Dashboard = () => {
+  return (
+    <AuthGuard>
+      <AuthenticatedDashboard />
+    </AuthGuard>
   );
 };
 
