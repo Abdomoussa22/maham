@@ -79,7 +79,11 @@ const CaptchaSection = memo(({ captchaImg, loading, onRefresh }: {
 
 CaptchaSection.displayName = 'CaptchaSection';
 
-export default function LoginForm() {
+interface LoginFormProps {
+  returnUrl?: string | null;
+}
+
+export default function LoginForm({ returnUrl }: LoginFormProps = {}) {
   const [captchaImg, setCaptchaImg] = useState<string | null>(null);
   const [captchaUuid, setCaptchaUuid] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -146,8 +150,12 @@ export default function LoginForm() {
       // Get user info after successful login
       await getInfo();
 
-      // Redirect to home page
-      router.push("/");
+      // Redirect to return URL or home page
+      if (returnUrl) {
+        window.location.href = returnUrl;
+      } else {
+        router.push("/");
+      }
     } catch (error: any) {
       console.error("❌ Login error:", error);
       setLoginError(error.message || "Login failed. Please try again.");
@@ -157,7 +165,7 @@ export default function LoginForm() {
     } finally {
       setSubmitting(false);
     }
-  }, [login, getInfo, router, captchaUuid, fetchCaptcha]);
+  }, [login, getInfo, router, captchaUuid, fetchCaptcha, returnUrl]);
 
   return (
     <FormikForm

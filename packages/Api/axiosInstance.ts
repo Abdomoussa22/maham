@@ -1,30 +1,77 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 // Base URL for all API calls
-const BASE_URL = "http://srv792437.hstgr.cloud:8887";
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://srv792437.hstgr.cloud:8887";
+
+// Microservice configuration
+const MICROSERVICE_CONFIG = {
+  auth: process.env.NEXT_PUBLIC_AUTH_ORIGIN || "http://127.0.0.1:3010",
+  main: process.env.NEXT_PUBLIC_MAIN_APP_ORIGIN || "http://127.0.0.1:3000"
+};
 
 // Token management functions
 export const getToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
+  if (typeof window === 'undefined') {
+    return null;
   }
-  return null;
+
+  try {
+    return localStorage.getItem('token');
+  } catch (error) {
+    console.error('Error getting token from localStorage:', error);
+    return null;
+  }
 };
 
 export const setToken = (token: string): void => {
   if (typeof window !== 'undefined') {
     localStorage.setItem('token', token);
-    // Also set as cookie for middleware
-    document.cookie = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`; // 7 days
+    // Set cookie for all domains (main app and microservices)
+    const cookieOptions = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+    document.cookie = cookieOptions;
   }
 };
 
 export const removeToken = (): void => {
   if (typeof window !== 'undefined') {
     localStorage.removeItem('token');
-    // Also remove cookie
-    document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT';
+    // Remove cookie from all domains
+    document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax';
   }
+};
+
+// Microservice navigation helper
+const getCurrentService = (): 'auth' | 'main' | 'unknown' => {
+  if (typeof window === 'undefined') return 'unknown';
+
+  const { hostname, port } = window.location;
+  const currentOrigin = `${window.location.protocol}//${hostname}:${port}`;
+
+  if (currentOrigin === MICROSERVICE_CONFIG.auth) return 'auth';
+  if (currentOrigin === MICROSERVICE_CONFIG.main) return 'main';
+
+  return 'unknown';
+};
+
+const redirectToLogin = () => {
+  if (typeof window === 'undefined') return;
+
+  const currentService = getCurrentService();
+  const currentUrl = window.location.href;
+
+  // If we're already on auth service, just go to login page
+  if (currentService === 'auth') {
+    window.location.href = '/login';
+    return;
+  }
+
+  // Otherwise redirect to auth service with return URL
+  const authLoginUrl = new URL('/login', MICROSERVICE_CONFIG.auth);
+  if (currentService === 'main') {
+    authLoginUrl.searchParams.set('returnUrl', currentUrl);
+  }
+
+  window.location.href = authLoginUrl.toString();
 };
 
 // User info management
@@ -80,15 +127,27 @@ const api = axios.create({
   },
 });
 
+
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
+    const currentService = getCurrentService();
     const token = getToken();
     const userInfo = getUserInfo();
+
+    // Enhanced logging for debugging across services
+    console.log(`[${currentService.toUpperCase()} SERVICE] API Request:`, {
+      url: config.url,
+      method: config.method?.toUpperCase(),
+      hasToken: !!token,
+      hasUserInfo: !!userInfo
+    });
 
     if (token) {
       config.headers = config.headers || {};
       config.headers['Authorization'] = `Bearer ${token}`;
+      config.headers['X-Service-Origin'] = currentService; // Track which service made the request
+
       if (userInfo) {
         config.headers['userid'] = userInfo.userId?.toString() || '';
         config.headers['userName'] = encodeURIComponent(userInfo.userName || '');
@@ -96,16 +155,18 @@ api.interceptors.request.use(
     }
 
     const method = config?.method || 'get';
-    const header = config?.headers['Content-Type'] ?? '';
+    const contentType = config?.headers['Content-Type'] ?? '';
 
-    if ((method.toLowerCase() === 'post' || method.toLowerCase() === 'put') && header !== 'multipart/form-data') {
+    if ((method.toLowerCase() === 'post' || method.toLowerCase() === 'put') &&
+        contentType !== 'multipart/form-data') {
       config.data = delEmptyQueryNodes(config.data);
     }
 
     return config;
   },
   (error) => {
-    console.error('Request error:', error);
+    const currentService = getCurrentService();
+    console.error(`[${currentService.toUpperCase()} SERVICE] Request error:`, error);
     return Promise.reject(error);
   }
 );
@@ -135,10 +196,8 @@ api.interceptors.response.use(
       removeToken();
       removeUserInfo();
 
-      // Redirect to login page
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      // Redirect to appropriate login page based on current service
+      redirectToLogin();
 
       return Promise.reject(new Error('Session expired, please login again'));
     }
@@ -159,9 +218,9 @@ api.interceptors.response.use(
     if (response?.status === 404) {
       message = 'API endpoint not found (404)';
     } else if (response?.status === 403) {
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      removeToken();
+      removeUserInfo();
+      redirectToLogin();
       message = 'Access forbidden (403)';
     } else if (message === 'Network Error') {
       message = 'Backend API connection error';

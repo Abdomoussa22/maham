@@ -4,21 +4,33 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Public routes that don't require authentication
-  const publicRoutes = ['/login', '/signup', '/forgot-password'];
-  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+  // Routes that should redirect to auth microservice
+  const authRoutes = ['/login', '/signup', '/forgot-password', '/register'];
+  const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
 
-  // If it's a public route, allow access
-  if (isPublicRoute) {
+  // If it's an auth route, redirect to auth microservice
+  if (isAuthRoute) {
+    const authOrigin = process.env.NEXT_PUBLIC_AUTH_ORIGIN ?? 'http://127.0.0.1:3010';
+    const authUrl = new URL(pathname, authOrigin);
+    // Preserve query parameters
+    authUrl.search = request.nextUrl.search;
+    return NextResponse.redirect(authUrl);
+  }
+
+  // API routes and static files should pass through
+  if (pathname.startsWith('/api') || pathname.startsWith('/_next') || pathname.startsWith('/favicon')) {
     return NextResponse.next();
   }
 
   // Check for token in cookies (we'll set this from localStorage via client-side)
   const token = request.cookies.get('auth-token')?.value;
 
-  // If no token and trying to access protected route, redirect to login
+  // If no token and trying to access protected route, redirect to auth microservice login
   if (!token && pathname !== '/login') {
-    const loginUrl = new URL('/login', request.url);
+    const authOrigin = process.env.NEXT_PUBLIC_AUTH_ORIGIN ?? 'http://127.0.0.1:3010';
+    const loginUrl = new URL('/login', authOrigin);
+    // Add return URL parameter to redirect back after login
+    loginUrl.searchParams.set('returnUrl', request.url);
     return NextResponse.redirect(loginUrl);
   }
 
