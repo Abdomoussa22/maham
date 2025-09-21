@@ -6,7 +6,10 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://srv792437.hstgr
 // Microservice configuration
 const MICROSERVICE_CONFIG = {
   auth: process.env.NEXT_PUBLIC_AUTH_ORIGIN || "http://127.0.0.1:3010",
-  main: process.env.NEXT_PUBLIC_MAIN_APP_ORIGIN || "http://127.0.0.1:3000"
+  main: process.env.NEXT_PUBLIC_MAIN_APP_ORIGIN || "http://127.0.0.1:3000",
+  boulevard: process.env.NEXT_PUBLIC_BOULEVARD_ORIGIN || "http://127.0.0.1:3005",
+  dashboard: process.env.NEXT_PUBLIC_DASHBOARD_ORIGIN || "http://127.0.0.1:3001",
+  hr: process.env.NEXT_PUBLIC_HR_ORIGIN || "http://127.0.0.1:3002"
 };
 
 // Token management functions
@@ -29,6 +32,13 @@ export const setToken = (token: string): void => {
     // Set cookie for all domains (main app and microservices)
     const cookieOptions = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
     document.cookie = cookieOptions;
+
+    // Also broadcast token to other microservices via localStorage events
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'token',
+      newValue: token,
+      storageArea: localStorage
+    }));
   }
 };
 
@@ -37,11 +47,18 @@ export const removeToken = (): void => {
     localStorage.removeItem('token');
     // Remove cookie from all domains
     document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax';
+
+    // Also broadcast token removal to other microservices
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'token',
+      newValue: null,
+      storageArea: localStorage
+    }));
   }
 };
 
 // Microservice navigation helper
-const getCurrentService = (): 'auth' | 'main' | 'unknown' => {
+const getCurrentService = (): 'auth' | 'main' | 'boulevard' | 'dashboard' | 'hr' | 'unknown' => {
   if (typeof window === 'undefined') return 'unknown';
 
   const { hostname, port } = window.location;
@@ -49,6 +66,9 @@ const getCurrentService = (): 'auth' | 'main' | 'unknown' => {
 
   if (currentOrigin === MICROSERVICE_CONFIG.auth) return 'auth';
   if (currentOrigin === MICROSERVICE_CONFIG.main) return 'main';
+  if (currentOrigin === MICROSERVICE_CONFIG.boulevard) return 'boulevard';
+  if (currentOrigin === MICROSERVICE_CONFIG.dashboard) return 'dashboard';
+  if (currentOrigin === MICROSERVICE_CONFIG.hr) return 'hr';
 
   return 'unknown';
 };
@@ -67,7 +87,7 @@ const redirectToLogin = () => {
 
   // Otherwise redirect to auth service with return URL
   const authLoginUrl = new URL('/login', MICROSERVICE_CONFIG.auth);
-  if (currentService === 'main') {
+  if (currentService !== 'unknown') {
     authLoginUrl.searchParams.set('returnUrl', currentUrl);
   }
 
@@ -134,18 +154,20 @@ api.interceptors.request.use(
     const currentService = getCurrentService();
     const token = getToken();
     const userInfo = getUserInfo();
+    console.log(token);
+    
 
     // Enhanced logging for debugging across services
-    console.log(`[${currentService.toUpperCase()} SERVICE] API Request:`, {
-      url: config.url,
-      method: config.method?.toUpperCase(),
-      hasToken: !!token,
-      hasUserInfo: !!userInfo
-    });
+    // console.log(`[${currentService.toUpperCase()} SERVICE] API Request:`, {
+    //   url: config.url,
+    //   method: config.method?.toUpperCase(),
+    //   hasToken: !!token,
+    //   hasUserInfo: !!userInfo
+    // });
 
-    if (token) {
+    if (getToken()) {
       config.headers = config.headers || {};
-      config.headers['Authorization'] = `Bearer ${token}`;
+      config.headers['Authorization'] = `Bearer ${getToken()}`;
       config.headers['X-Service-Origin'] = currentService; // Track which service made the request
 
       if (userInfo) {
@@ -174,11 +196,22 @@ api.interceptors.request.use(
 // Response interceptor
 api.interceptors.response.use(
   (res: AxiosResponse) => {
+    const currentService = getCurrentService();
+
     if (res.status !== 200) {
-      return Promise.reject(new Error('Network error'));
+      console.error(`[${currentService.toUpperCase()} SERVICE] Network error - Status:`, res.status);
+      return Promise.reject(new Error(`Network error: ${res.status}`));
     }
 
     const { code, msg } = res.data || {};
+
+    // Enhanced logging for debugging
+    console.log(`[${currentService.toUpperCase()} SERVICE] API Response:`, {
+      url: res.config?.url,
+      status: res.status,
+      code,
+      hasRefreshToken: !!res.headers['x-refresh-token']
+    });
 
     // Handle binary data
     if (res.request.responseType === 'blob' || res.request.responseType === 'arraybuffer') {
@@ -188,29 +221,30 @@ api.interceptors.response.use(
     // Handle token refresh
     const refreshToken = res.headers['x-refresh-token'];
     if (refreshToken) {
+      console.log(`[${currentService.toUpperCase()} SERVICE] Token refreshed`);
       setToken(refreshToken);
     }
 
     // Handle authentication errors
     if (code === 401) {
+      console.warn(`[${currentService.toUpperCase()} SERVICE] Authentication failed - redirecting to login`);
       removeToken();
       removeUserInfo();
-
-      // Redirect to appropriate login page based on current service
       redirectToLogin();
-
       return Promise.reject(new Error('Session expired, please login again'));
     }
 
     // Handle other error codes
     if ([0, 1, 110, 101, 403, 500, 429].includes(code)) {
+      console.error(`[${currentService.toUpperCase()} SERVICE] API Error:`, { code, msg });
       return Promise.reject(res.data);
     }
 
     return res.data;
   },
   (error) => {
-    console.error('Response error:', error);
+    const currentService = getCurrentService();
+    console.error(`[${currentService.toUpperCase()} SERVICE] Response error:`, error);
 
     let message = error.message;
     const { response } = error;
@@ -218,19 +252,32 @@ api.interceptors.response.use(
     if (response?.status === 404) {
       message = 'API endpoint not found (404)';
     } else if (response?.status === 403) {
+      console.warn(`[${currentService.toUpperCase()} SERVICE] Access forbidden - redirecting to login`);
       removeToken();
       removeUserInfo();
       redirectToLogin();
       message = 'Access forbidden (403)';
+    } else if (response?.status === 401) {
+      console.warn(`[${currentService.toUpperCase()} SERVICE] Unauthorized - redirecting to login`);
+      removeToken();
+      removeUserInfo();
+      redirectToLogin();
+      message = 'Unauthorized access (401)';
     } else if (message === 'Network Error') {
-      message = 'Backend API connection error';
+      message = `[${currentService}] Backend API connection error`;
     } else if (message.includes('timeout')) {
-      message = 'System API request timeout';
+      message = `[${currentService}] API request timeout`;
     } else if (message.includes('code 429')) {
-      message = 'Requests too frequent, please try again later';
+      message = 'Too many requests - please try again later';
     }
 
-    return Promise.reject({ code: 500, msg: message });
+    // Enhanced error object with service context
+    return Promise.reject({
+      code: response?.status || 500,
+      msg: message,
+      service: currentService,
+      originalError: error
+    });
   }
 );
 
