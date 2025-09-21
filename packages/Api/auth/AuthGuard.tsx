@@ -19,7 +19,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
   useEffect(() => {
     // If no token, redirect to login
     if (!state.token && !state.isLoading) {
-      router.push("/login");
+      // router.push("/login");
       return;
     }
 

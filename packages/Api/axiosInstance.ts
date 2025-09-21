@@ -360,9 +360,9 @@ api.interceptors.response.use(
       message = 'API endpoint not found (404)';
     } else if (response?.status === 403) {
       console.warn(`[${currentService.toUpperCase()} SERVICE] Access forbidden - redirecting to login`);
-      removeToken();
-      removeUserInfo();
-      redirectToLogin();
+      // removeToken();
+      // removeUserInfo();
+      // redirectToLogin();
       message = 'Access forbidden (403)';
     } else if (response?.status === 401) {
       console.warn(`[${currentService.toUpperCase()} SERVICE] Unauthorized - redirecting to login`);

@@ -119,9 +119,9 @@ const AuthenticatedDashboard = () => {
 
 const Dashboard = () => {
   return (
-    <AuthGuard>
+    // <AuthGuard>
       <AuthenticatedDashboard />
-    </AuthGuard>
+    // </AuthGuard>
   );
 };
 

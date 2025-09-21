@@ -19,7 +19,7 @@ export function AuthGuard({ children, fallback }: AuthGuardProps) {
       try {
         // If no token, redirect to login
         if (!state.token) {
-          router.push("/login");
+          // router.push("/login");
           return;
         }
 
@@ -35,8 +35,8 @@ export function AuthGuard({ children, fallback }: AuthGuardProps) {
       }
     };
 
-    const timer = setTimeout(checkAuth, 100);
-    return () => clearTimeout(timer);
+    // const timer = setTimeout(checkAuth, 100);
+    // return () => clearTimeout(timer);
   }, [state.token, state.userInfo, state.isLoading, router, getInfo]);
 
   // Show loading while checking authentication
