@@ -47,8 +47,8 @@ export function MobileSidebar({
                   </div>
                 </div>
                 <nav className="space-y-1 overflow-y-auto pr-1">
-                  {nav.map((item) => (
-                    <NavLink key={item.href} item={item} />
+                  {nav.map((item, key) => (
+                    <NavLink key={key} item={item} />
                   ))}
                 </nav>
               </Dialog.Panel>

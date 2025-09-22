@@ -22,7 +22,7 @@ export function DateInputFormik({
   calendar = "gregorian",
 }: DateInputFormikProps) {
   const [field, meta, helpers] = useField(name);
-  const [mode, setMode] = useState<"gregorian" | "hijri">(calendar === "hijri" ? "hijri" : "gregorian"));
+  const [mode, setMode] = useState<"gregorian" | "hijri">(calendar === "hijri" ? "hijri" : "gregorian");
   const [open, setOpen] = useState(false);
 
   const handleSelect = (date: Date) => {

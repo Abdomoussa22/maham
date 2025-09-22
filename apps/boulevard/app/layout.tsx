@@ -5,6 +5,8 @@ import ThemeSync from "./theme-sync";
 import { Toaster } from "@maham/ui";
 import { IframeHeightBridge } from "@maham/ui";
 import Script from "next/script";
+import { Providers } from "./providers";
+import "@maham/theme/src/styles.css";
 
 export const metadata: Metadata = { title: "Boulevard Mangement" };
 

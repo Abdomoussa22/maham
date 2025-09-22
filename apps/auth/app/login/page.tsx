@@ -1,8 +1,14 @@
+"use client";
+
 import AuthWrapperOne from "../../../../packages/auth/Layout/auth-wraper-one";
 import LoginForm from "../../../../packages/ui/src/components/forms/LoginForm";
 import UnderlineShape from "../../../../packages/ui/src/shapes/underline";
+import { useSearchParams } from "next/navigation";
 
 export default function LogInPage() {
+  const searchParams = useSearchParams();
+  const returnUrl = searchParams.get('returnUrl');
+
   return (
     <AuthWrapperOne
       title={
@@ -27,7 +33,7 @@ export default function LogInPage() {
                 src="https://isomorphic-furyroad.s3.amazonaws.com/public/auth/sign-up.webp"
                 alt=""
                 className="object-cover"
-                
+
                 sizes="(max-width: 768px) 100vw"
               />
             </div>
@@ -35,7 +41,7 @@ export default function LogInPage() {
         </div>
       }
     >
-      <LoginForm />
+      <LoginForm returnUrl={returnUrl} />
     </AuthWrapperOne>
   );
 }

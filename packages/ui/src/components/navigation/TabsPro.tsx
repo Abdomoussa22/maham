@@ -80,7 +80,9 @@ const selected = i === active;
 return (
 <button
 key={Math.random()}
-ref={(el) => (refs.current[i] = el)}
+ref={(el) => {
+  refs.current[i] = el;
+}}
 role="tab"
 aria-selected={selected}
 aria-controls={`tab-panel-${i}`}

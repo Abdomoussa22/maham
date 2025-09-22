@@ -1,83 +1,220 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo, memo } from "react";
+import { useRouter } from "next/navigation";
 import { PiArrowRightBold } from "react-icons/pi";
 import * as Yup from "yup";
-import { generateQrcode, loginApi } from "../../../../Api/index";
+import { generateQrcode, useAuthStore, distributeTokenToAllServices, handleLoginSuccess } from "@maham/api";
 import { Button } from "../button";
 import { TextBoxFormik } from "../inputs/TextBoxFormik";
-import { CheckboxFormik } from "../inputs/checkbox-formik"; // ✅ correct spelling
-import { FormikForm } from "./formik-form"; // ✅ use your wrapper
+import { CheckboxFormik } from "../inputs/checkbox-formik"
+import { FormikForm } from "./formik-form";
 import Link from "next/link";
 import Image from "next/image";
-export default function LoginForm() {
+
+// Memoized Captcha Section Component to prevent unnecessary rerenders
+const CaptchaSection = memo(({ captchaImg, loading, onRefresh }: {
+  captchaImg: string | null;
+  loading: boolean;
+  onRefresh: () => void;
+}) => (
+  <div>
+    <div className="flex items-center gap-4 mb-2">
+      {captchaImg ? (
+        <Image
+          src={captchaImg}
+          width={100}
+          height={60}
+          alt="Captcha"
+          onClick={onRefresh}
+          className="cursor-pointer border rounded-lg"
+        />
+      ) : (
+        <div className="text-sm text-gray-500">
+          {loading ? (
+            <div className="w-[150px] h-[50px] flex items-center justify-center border rounded-lg bg-gray-100">
+              <svg
+                className="animate-spin h-6 w-6 text-blue-600"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                ></path>
+              </svg>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">Click to reload captcha</p>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRefresh}
+        className="text-xs text-blue-600 hover:underline"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <TextBoxFormik
+      name="captcha"
+      label=""
+      type="text"
+      placeholder="Enter captcha text"
+    />
+  </div>
+));
+
+CaptchaSection.displayName = 'CaptchaSection';
+
+interface LoginFormProps {
+  returnUrl?: string | null;
+}
+
+export default function LoginForm({ returnUrl }: LoginFormProps = {}) {
   const [captchaImg, setCaptchaImg] = useState<string | null>(null);
   const [captchaUuid, setCaptchaUuid] = useState<string | null>(null);
-
   const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
-  // Fetch captcha from API
-  const fetchCaptcha = async () => {
+  const { login, getInfo, state } = useAuthStore();
+  const router = useRouter();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (state.isAuthenticated) {
+      router.push("/");
+    }
+  }, [state.isAuthenticated, router]);
+
+  // Fetch captcha from API - memoized to prevent unnecessary rerenders
+  const fetchCaptcha = useCallback(async () => {
     try {
       setLoading(true);
-      
-      const { data } = await generateQrcode();
-      console.log("captcha image data", data);
-      console.log(`data:image/png;base64,${data.img}`);
+
+      const data = await generateQrcode();
       setCaptchaImg(`data:image/jpeg;base64,${data.img}`);
       setCaptchaUuid(data.uuid);
-
-      // if (data?.code === 200 && data?.img) {
-      //   setCaptchaUuid(data.data.uuid);
-      // }
     } catch (err) {
       console.error("❌ Error fetching captcha:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchCaptcha();
-  }, []);
+  }, [fetchCaptcha]);
 
-  console.log("captcha image", captchaImg);
+  // Memoize initial values to prevent rerenders
+  const initialValues = useMemo(() => ({
+    username: "",
+    password: "",
+    remember: false,
+    captcha: "",
+  }), []);
+
+  // Memoize validation schema to prevent rerenders
+  const validationSchema = useMemo(() => Yup.object({
+    username: Yup.string().required("Username is required"),
+    password: Yup.string().min(4, "Too short").required("Required"),
+    captcha: Yup.string().required("Enter captcha"),
+  }), []);
+
+  // Enhanced submit handler with comprehensive token distribution
+  const handleSubmit = useCallback(async (values: any, { setSubmitting }: any) => {
+    try {
+      setLoginError(null);
+      setSubmitting(true);
+
+      console.log('[LOGIN FORM] Starting enhanced login process...');
+
+      // Login using the auth store
+      await login({
+        username: values.username,
+        password: values.password,
+        code: values.captcha,
+        uuid: captchaUuid || "",
+      });
+
+      console.log('[LOGIN FORM] ✅ Login successful, fetching user info...');
+
+      // Get user info after successful login
+      await getInfo();
+
+      console.log('[LOGIN FORM] ✅ User info fetched, starting token distribution...');
+
+      // Get the token and user info from storage after successful login
+      const token = localStorage.getItem('token');
+      const userInfoStr = localStorage.getItem('userInfo');
+      const userInfo = userInfoStr ? JSON.parse(userInfoStr) : null;
+
+      if (token) {
+        console.log('[LOGIN FORM] 🚀 Distributing token to all microservices...');
+
+        // Use the comprehensive token distribution method
+        await distributeTokenToAllServices(token, userInfo);
+
+        console.log('[LOGIN FORM] ✅ Token distribution completed successfully');
+
+        // Use the enhanced login success handler for redirects
+        await handleLoginSuccess(token, userInfo);
+
+        console.log('[LOGIN FORM] ✅ Login success handler completed');
+
+        // Redirect logic (will be handled by handleLoginSuccess if needed)
+        if (returnUrl) {
+          console.log('[LOGIN FORM] Redirecting to return URL:', returnUrl);
+          setTimeout(() => {
+            window.location.href = returnUrl;
+          }, 500);
+        } else {
+          console.log('[LOGIN FORM] Redirecting to home page');
+          setTimeout(() => {
+            router.push("/");
+          }, 500);
+        }
+      } else {
+        console.warn('[LOGIN FORM] ⚠️ No token found after login');
+        setLoginError("Login succeeded but no token was received. Please try again.");
+      }
+
+    } catch (error: any) {
+      console.error("❌ [LOGIN FORM] Login error:", error);
+      setLoginError(error.message || "Login failed. Please try again.");
+
+      // Refresh captcha on error
+      fetchCaptcha();
+    } finally {
+      setSubmitting(false);
+    }
+  }, [login, getInfo, router, captchaUuid, fetchCaptcha, returnUrl]);
 
   return (
     <FormikForm
-      initialValues={{
-        username: "",
-        password: "",
-        remember: false,
-        captcha: "",
-      }}
-      validationSchema={Yup.object({
-        username: Yup.string().required("Username is required"),
-        password: Yup.string().min(4, "Too short").required("Required"),
-        captcha: Yup.string().required("Enter captcha"),
-      })}
-      onSubmit={async (values) => {
-        try {
-          const payload = {
-            username: values.username,
-            password: values.password,
-            code: values.captcha,
-            uuid: captchaUuid,
-            loginIP: window.location.hostname,
-            clientId: crypto.randomUUID(),
-            tenantId: "",
-          };
-
-          console.log("Login payload:", payload);
-
-          const res = await loginApi(payload);
-          alert(res.msg);
-          console.log("✅ Login success:", res);
-        } catch (error) {
-          console.error("❌ Login error:", error);
-        }
-      }}
+      initialValues={initialValues}
+      validationSchema={validationSchema}
+      onSubmit={handleSubmit}
     >
+      {/* Error message */}
+      {loginError && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative mb-4">
+          <span className="block sm:inline">{loginError}</span>
+        </div>
+      )}
+
       {/* Email */}
       <TextBoxFormik
         name="username"
@@ -93,65 +230,11 @@ export default function LoginForm() {
         placeholder="••••••"
       />
       {/* Captcha */}
-      <div>
-        <div className="flex items-center gap-4 mb-2">
-          {captchaImg ? (
-            <Image
-              src={captchaImg}
-              width={100}
-              height={60}
-              alt="Captcha"
-              onClick={fetchCaptcha}
-              className="cursor-pointer border rounded-lg"
-            />
-          ) : (
-            <div className="text-sm text-gray-500">
-              {loading ? (
-                <>
-                  <div className="w-[150px] h-[50px] flex items-center justify-center border rounded-lg bg-gray-100">
-                    <svg
-                      className="animate-spin h-6 w-6 text-blue-600"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                      ></path>
-                    </svg>
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-gray-500">Click to reload captcha</p>
-              )}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={fetchCaptcha}
-            className="text-xs text-blue-600 hover:underline"
-          >
-            Refresh
-          </button>
-        </div>
-
-        <TextBoxFormik
-          name="captcha"
-          label=""
-          type="text"
-          placeholder="Enter captcha text"
-        />
-      </div>
+      <CaptchaSection
+        captchaImg={captchaImg}
+        loading={loading}
+        onRefresh={fetchCaptcha}
+      />
       {/* Remember + Forgot */}
       <div className="flex items-center justify-between text-sm">
         <CheckboxFormik
@@ -173,8 +256,21 @@ export default function LoginForm() {
           type="submit"
           className="flex justify-center items-center"
           variant="default"
+          disabled={state.isLoading}
         >
-          Sign in <PiArrowRightBold />
+          {state.isLoading ? (
+            <>
+              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              Signing in...
+            </>
+          ) : (
+            <>
+              Sign in <PiArrowRightBold />
+            </>
+          )}
         </Button>
       </div>
       {/* Sign up link */}

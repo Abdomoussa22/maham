@@ -5,7 +5,7 @@ import React from 'react';
 type FormikFormProps = {
   initialValues: Record<string, any>;
   validationSchema: any; // Yup schema
-  onSubmit: (values: any) => void;
+  onSubmit: (values: any, formikHelpers: any) => void | Promise<void>;
   onReset?: () => void;
   children: React.ReactNode; // fields + custom buttons
 };
