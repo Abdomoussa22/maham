@@ -3,6 +3,17 @@ import api from './axiosInstance';
 // Re-export auth functions
 export * from './auth';
 
+// Re-export token distribution functions
+export {
+  distributeTokenToAllServices,
+  handleLoginSuccess,
+  setToken,
+  setUserInfo,
+  getToken,
+  getUserInfo,
+  initializeCrossServiceTokenSync
+} from './axiosInstance';
+
 // Legacy exports for backward compatibility
 export const generateQrcode = async (params?: any) => {
   const { data } = await api.get('/captchaImage', { params });

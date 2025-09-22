@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useMemo, memo } from "react";
 import { useRouter } from "next/navigation";
 import { PiArrowRightBold } from "react-icons/pi";
 import * as Yup from "yup";
-import { generateQrcode, useAuthStore } from "@maham/api";
+import { generateQrcode, useAuthStore, distributeTokenToAllServices, handleLoginSuccess } from "@maham/api";
 import { Button } from "../button";
 import { TextBoxFormik } from "../inputs/TextBoxFormik";
 import { CheckboxFormik } from "../inputs/checkbox-formik"
@@ -133,11 +133,13 @@ export default function LoginForm({ returnUrl }: LoginFormProps = {}) {
     captcha: Yup.string().required("Enter captcha"),
   }), []);
 
-  // Memoize submit handler to prevent rerenders
+  // Enhanced submit handler with comprehensive token distribution
   const handleSubmit = useCallback(async (values: any, { setSubmitting }: any) => {
     try {
       setLoginError(null);
       setSubmitting(true);
+
+      console.log('[LOGIN FORM] Starting enhanced login process...');
 
       // Login using the auth store
       await login({
@@ -147,17 +149,50 @@ export default function LoginForm({ returnUrl }: LoginFormProps = {}) {
         uuid: captchaUuid || "",
       });
 
+      console.log('[LOGIN FORM] ✅ Login successful, fetching user info...');
+
       // Get user info after successful login
       await getInfo();
 
-      // Redirect to return URL or home page
-      if (returnUrl) {
-        window.location.href = returnUrl;
+      console.log('[LOGIN FORM] ✅ User info fetched, starting token distribution...');
+
+      // Get the token and user info from storage after successful login
+      const token = localStorage.getItem('token');
+      const userInfoStr = localStorage.getItem('userInfo');
+      const userInfo = userInfoStr ? JSON.parse(userInfoStr) : null;
+
+      if (token) {
+        console.log('[LOGIN FORM] 🚀 Distributing token to all microservices...');
+
+        // Use the comprehensive token distribution method
+        await distributeTokenToAllServices(token, userInfo);
+
+        console.log('[LOGIN FORM] ✅ Token distribution completed successfully');
+
+        // Use the enhanced login success handler for redirects
+        await handleLoginSuccess(token, userInfo);
+
+        console.log('[LOGIN FORM] ✅ Login success handler completed');
+
+        // Redirect logic (will be handled by handleLoginSuccess if needed)
+        if (returnUrl) {
+          console.log('[LOGIN FORM] Redirecting to return URL:', returnUrl);
+          setTimeout(() => {
+            window.location.href = returnUrl;
+          }, 500);
+        } else {
+          console.log('[LOGIN FORM] Redirecting to home page');
+          setTimeout(() => {
+            router.push("/");
+          }, 500);
+        }
       } else {
-        router.push("/");
+        console.warn('[LOGIN FORM] ⚠️ No token found after login');
+        setLoginError("Login succeeded but no token was received. Please try again.");
       }
+
     } catch (error: any) {
-      console.error("❌ Login error:", error);
+      console.error("❌ [LOGIN FORM] Login error:", error);
       setLoginError(error.message || "Login failed. Please try again.");
 
       // Refresh captcha on error

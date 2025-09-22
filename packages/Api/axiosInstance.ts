@@ -3,13 +3,25 @@ import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 // Base URL for all API calls
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://srv792437.hstgr.cloud:8887";
 
-// Microservice configuration
+// Import MICRO_APPS configuration from _config.ts
+let MICRO_APPS_CONFIG: any = {};
+
+try {
+  // Try to import the config, fallback to manual config if import fails
+  const configModule = require('../../apps/main-app/app/(shell)/m/_config');
+  MICRO_APPS_CONFIG = configModule.MICRO_APPS || {};
+} catch (error) {
+  console.warn('[AXIOS] Could not import MICRO_APPS config, using fallback configuration');
+}
+
+// Microservice configuration - Enhanced with all services from _config.ts
 const MICROSERVICE_CONFIG = {
-  auth: process.env.NEXT_PUBLIC_AUTH_ORIGIN || "http://127.0.0.1:3010",
+  auth: MICRO_APPS_CONFIG.auth?.origin || process.env.NEXT_PUBLIC_AUTH_ORIGIN || "http://127.0.0.1:3010",
   main: process.env.NEXT_PUBLIC_MAIN_APP_ORIGIN || "http://127.0.0.1:3000",
-  boulevard: process.env.NEXT_PUBLIC_BOULEVARD_ORIGIN || "http://127.0.0.1:3005",
-  dashboard: process.env.NEXT_PUBLIC_DASHBOARD_ORIGIN || "http://127.0.0.1:3001",
-  hr: process.env.NEXT_PUBLIC_HR_ORIGIN || "http://127.0.0.1:3002"
+  dashboard: MICRO_APPS_CONFIG.dashboard?.origin || process.env.NEXT_PUBLIC_DASHBOARD_ORIGIN || "http://127.0.0.1:3001",
+  hr: MICRO_APPS_CONFIG.hr?.origin || process.env.NEXT_PUBLIC_HR_ORIGIN || "http://127.0.0.1:3002",
+  executiveDashboard: MICRO_APPS_CONFIG.executiveDashboard?.origin || process.env.NEXT_PUBLIC_EXECUTIVE_DASHBOARD_ORIGIN || "http://127.0.0.1:3004",
+  boulevard: MICRO_APPS_CONFIG.boulevard?.origin || process.env.NEXT_PUBLIC_BOULEVARD_ORIGIN || "http://127.0.0.1:3005"
 };
 
 // Token management functions
@@ -26,14 +38,161 @@ export const getToken = (): string | null => {
   }
 };
 
-export const setToken = (token: string): void => {
+// Enhanced comprehensive token and user info distribution to all microservices
+export const distributeTokenToAllServices = (token: string, userInfo?: any): Promise<void> => {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve();
+      return;
+    }
+
+    console.log('[TOKEN DISTRIBUTION] Starting comprehensive token distribution to all services...');
+
+    const services = Object.entries(MICROSERVICE_CONFIG);
+    const distributionPromises: Promise<void>[] = [];
+
+    services.forEach(([serviceName, serviceOrigin]) => {
+      const distributionPromise = new Promise<void>((serviceResolve) => {
+        try {
+          console.log(`[TOKEN DISTRIBUTION] Distributing to ${serviceName} (${serviceOrigin})`);
+
+          // Method 1: Direct localStorage for same origin
+          if (window.location.origin === serviceOrigin) {
+            localStorage.setItem('token', token);
+            if (userInfo) {
+              localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            }
+            console.log(`[TOKEN DISTRIBUTION] ✅ Direct localStorage set for ${serviceName}`);
+          }
+
+          // Method 2: BroadcastChannel for cross-tab communication
+          try {
+            const broadcastChannel = new BroadcastChannel(`auth_sync_${serviceName}`);
+            broadcastChannel.postMessage({
+              type: 'LOGIN_SUCCESS',
+              token,
+              userInfo,
+              timestamp: Date.now(),
+              fromService: getCurrentService()
+            });
+            console.log(`[TOKEN DISTRIBUTION] ✅ BroadcastChannel sent to ${serviceName}`);
+          } catch (bcError) {
+            console.warn(`[TOKEN DISTRIBUTION] BroadcastChannel failed for ${serviceName}:`, bcError);
+          }
+
+          // Method 3: PostMessage to existing iframes
+          const existingIframe = document.querySelector(`iframe[src*="${serviceOrigin}"]`) as HTMLIFrameElement;
+          if (existingIframe && existingIframe.contentWindow) {
+            existingIframe.contentWindow.postMessage({
+              type: 'AUTH_TOKEN_UPDATE',
+              token: token,
+              userInfo: userInfo,
+              service: serviceName,
+              timestamp: Date.now()
+            }, serviceOrigin);
+            console.log(`[TOKEN DISTRIBUTION] ✅ PostMessage sent to existing iframe for ${serviceName}`);
+          }
+
+          // Method 4: Create temporary iframe for cross-origin communication
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          iframe.style.width = '0px';
+          iframe.style.height = '0px';
+          iframe.src = `${serviceOrigin}/auth-sync`;
+
+          let messageTimeout: NodeJS.Timeout;
+
+          iframe.onload = () => {
+            try {
+              iframe.contentWindow?.postMessage({
+                type: 'AUTH_TOKEN_SYNC',
+                token: token,
+                userInfo: userInfo,
+                service: serviceName,
+                timestamp: Date.now(),
+                fromService: getCurrentService()
+              }, serviceOrigin);
+
+              console.log(`[TOKEN DISTRIBUTION] ✅ PostMessage sent to temporary iframe for ${serviceName}`);
+
+              // Set timeout to remove iframe
+              messageTimeout = setTimeout(() => {
+                try {
+                  document.body.removeChild(iframe);
+                  console.log(`[TOKEN DISTRIBUTION] 🧹 Cleaned up iframe for ${serviceName}`);
+                } catch (cleanupError) {
+                  console.warn(`[TOKEN DISTRIBUTION] Cleanup error for ${serviceName}:`, cleanupError);
+                }
+                serviceResolve();
+              }, 2000);
+            } catch (postMessageError) {
+              console.warn(`[TOKEN DISTRIBUTION] PostMessage failed for ${serviceName}:`, postMessageError);
+              try {
+                document.body.removeChild(iframe);
+              } catch (removeError) {
+                console.warn(`[TOKEN DISTRIBUTION] Failed to remove iframe for ${serviceName}:`, removeError);
+              }
+              serviceResolve();
+            }
+          };
+
+          iframe.onerror = () => {
+            console.warn(`[TOKEN DISTRIBUTION] Failed to load auth-sync for ${serviceName}`);
+            try {
+              document.body.removeChild(iframe);
+            } catch (removeError) {
+              console.warn(`[TOKEN DISTRIBUTION] Failed to remove iframe for ${serviceName}:`, removeError);
+            }
+            serviceResolve();
+          };
+
+          // Add iframe to body
+          document.body.appendChild(iframe);
+
+          // Fallback timeout
+          setTimeout(() => {
+            if (messageTimeout) {
+              clearTimeout(messageTimeout);
+            }
+            serviceResolve();
+          }, 5000);
+
+        } catch (error) {
+          console.warn(`[TOKEN DISTRIBUTION] Failed to distribute to ${serviceName}:`, error);
+          serviceResolve();
+        }
+      });
+
+      distributionPromises.push(distributionPromise);
+    });
+
+    // Wait for all distributions to complete
+    Promise.all(distributionPromises).then(() => {
+      console.log('[TOKEN DISTRIBUTION] ✅ All token distributions completed');
+      resolve();
+    }).catch((error) => {
+      console.warn('[TOKEN DISTRIBUTION] Some distributions failed:', error);
+      resolve();
+    });
+  });
+};
+
+export const setToken = (token: string, userInfo?: any): void => {
   if (typeof window !== 'undefined') {
     localStorage.setItem('token', token);
+
     // Set cookie for all domains (main app and microservices)
     const cookieOptions = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
     document.cookie = cookieOptions;
 
-    // Also broadcast token to other microservices via localStorage events
+    // Enhanced: Distribute token and userInfo to all microservices using comprehensive method
+    distributeTokenToAllServices(token, userInfo).then(() => {
+      console.log('[SET TOKEN] Token distribution completed successfully');
+    }).catch((error) => {
+      console.warn('[SET TOKEN] Token distribution encountered errors:', error);
+    });
+
+    // Broadcast token to other microservices via localStorage events
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'token',
       newValue: token,
@@ -57,8 +216,8 @@ export const removeToken = (): void => {
   }
 };
 
-// Microservice navigation helper
-const getCurrentService = (): 'auth' | 'main' | 'boulevard' | 'dashboard' | 'hr' | 'unknown' => {
+// Microservice navigation helper - Enhanced for all services
+const getCurrentService = (): 'auth' | 'main' | 'dashboard' | 'hr' | 'executiveDashboard' | 'boulevard' | 'unknown' => {
   if (typeof window === 'undefined') return 'unknown';
 
   const { hostname, port } = window.location;
@@ -66,9 +225,10 @@ const getCurrentService = (): 'auth' | 'main' | 'boulevard' | 'dashboard' | 'hr'
 
   if (currentOrigin === MICROSERVICE_CONFIG.auth) return 'auth';
   if (currentOrigin === MICROSERVICE_CONFIG.main) return 'main';
-  if (currentOrigin === MICROSERVICE_CONFIG.boulevard) return 'boulevard';
   if (currentOrigin === MICROSERVICE_CONFIG.dashboard) return 'dashboard';
   if (currentOrigin === MICROSERVICE_CONFIG.hr) return 'hr';
+  if (currentOrigin === MICROSERVICE_CONFIG.executiveDashboard) return 'executiveDashboard';
+  if (currentOrigin === MICROSERVICE_CONFIG.boulevard) return 'boulevard';
 
   return 'unknown';
 };
@@ -143,47 +303,73 @@ export const removeUserInfo = () => {
   }
 };
 
-// Handle successful login redirect back to originating service
-export const handleLoginSuccess = (token: string, userInfo?: any) => {
-  if (typeof window === 'undefined') return;
+// Enhanced login success handler with comprehensive token distribution
+export const handleLoginSuccess = (token: string, userInfo?: any): Promise<void> => {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve();
+      return;
+    }
 
-  // Set token and user info
-  setToken(token);
-  if (userInfo) {
-    setUserInfo(userInfo);
-  }
+    console.log('[AUTH SUCCESS] Starting enhanced token distribution to all services...');
 
-  // Broadcast successful login to all tabs/services
-  window.dispatchEvent(new StorageEvent('storage', {
-    key: 'auth_success',
-    newValue: JSON.stringify({
+    // Set token and user info with enhanced distribution
+    setToken(token, userInfo);
+    if (userInfo) {
+      setUserInfo(userInfo);
+    }
+
+    // Enhanced broadcast to all microservices with detailed information
+    const authSuccessData = {
       timestamp: Date.now(),
       token: !!token,
-      hasUserInfo: !!userInfo
-    }),
-    storageArea: localStorage
-  }));
+      hasUserInfo: !!userInfo,
+      services: Object.keys(MICROSERVICE_CONFIG),
+      distributionMethod: 'comprehensive'
+    };
 
-  // Check if we need to redirect back to the originating service
-  const urlParams = new URLSearchParams(window.location.search);
-  const returnUrl = urlParams.get('returnUrl');
-  const fromService = urlParams.get('fromService');
+    // Broadcast successful login to all tabs/services
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'auth_success',
+      newValue: JSON.stringify(authSuccessData),
+      storageArea: localStorage
+    }));
 
-  if (returnUrl) {
-    console.log(`[AUTH SERVICE] Redirecting back to ${fromService || 'originating'} service:`, returnUrl);
+    // Use the comprehensive distribution method
+    distributeTokenToAllServices(token, userInfo).then(() => {
+      console.log('[AUTH SUCCESS] ✅ Comprehensive token distribution completed');
 
-    // Add a small delay to ensure token is properly set across all services
-    setTimeout(() => {
-      window.location.href = returnUrl;
-    }, 100);
-  } else {
-    // No return URL, redirect to main app or current service home
-    const currentService = getCurrentService();
-    if (currentService === 'auth') {
-      // Redirect to main app if we're on auth service
-      window.location.href = MICROSERVICE_CONFIG.main;
-    }
-  }
+      // Check if we need to redirect back to the originating service
+      const urlParams = new URLSearchParams(window.location.search);
+      const returnUrl = urlParams.get('returnUrl');
+      const fromService = urlParams.get('fromService');
+
+      if (returnUrl) {
+        console.log(`[AUTH SERVICE] Redirecting back to ${fromService || 'originating'} service:`, returnUrl);
+
+        // Extended delay to ensure token is properly distributed across all services
+        setTimeout(() => {
+          window.location.href = returnUrl;
+          resolve();
+        }, 1000);
+      } else {
+        // No return URL, redirect to main app or current service home
+        const currentService = getCurrentService();
+        if (currentService === 'auth') {
+          // Redirect to main app if we're on auth service
+          setTimeout(() => {
+            window.location.href = MICROSERVICE_CONFIG.main;
+            resolve();
+          }, 1000);
+        } else {
+          resolve();
+        }
+      }
+    }).catch((error) => {
+      console.warn('[AUTH SUCCESS] Token distribution encountered errors:', error);
+      resolve();
+    });
+  });
 };
 
 // Token validation utility
@@ -420,5 +606,117 @@ export const del = (url: string, params?: any): Promise<any> => {
       .catch((err) => reject(err));
   });
 };
+
+// Enhanced cross-service token synchronization listener
+export const initializeCrossServiceTokenSync = () => {
+  if (typeof window === 'undefined') return;
+
+  console.log('[TOKEN SYNC] Initializing cross-service token synchronization...');
+
+  // Listen for localStorage events from other tabs/services
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'token' && e.newValue) {
+      console.log('[TOKEN SYNC] Token updated in another tab/service');
+      // Token will be automatically picked up by getToken() function
+    } else if (e.key === 'auth_token_sync' && e.newValue) {
+      try {
+        const syncData = JSON.parse(e.newValue);
+        console.log(`[TOKEN SYNC] Received token sync from ${syncData.service}:`, {
+          hasToken: !!syncData.token,
+          hasUserInfo: !!syncData.userInfo,
+          timestamp: syncData.timestamp
+        });
+
+        if (syncData.token) {
+          localStorage.setItem('token', syncData.token);
+          const cookieOptions = `auth-token=${syncData.token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+          document.cookie = cookieOptions;
+        }
+
+        if (syncData.userInfo) {
+          localStorage.setItem('userInfo', JSON.stringify(syncData.userInfo));
+        }
+      } catch (error) {
+        console.warn('[TOKEN SYNC] Failed to parse auth_token_sync data:', error);
+      }
+    }
+  });
+
+  // Listen for BroadcastChannel messages from other services
+  Object.keys(MICROSERVICE_CONFIG).forEach((serviceName) => {
+    try {
+      const broadcastChannel = new BroadcastChannel(`auth_sync_${serviceName}`);
+
+      broadcastChannel.addEventListener('message', (event) => {
+        const { type, token, userInfo, timestamp, fromService } = event.data;
+
+        if (type === 'LOGIN_SUCCESS' && token) {
+          console.log(`[TOKEN SYNC] Received login success from ${fromService} via BroadcastChannel`);
+
+          // Update local storage with the new token
+          localStorage.setItem('token', token);
+
+          if (userInfo) {
+            localStorage.setItem('userInfo', JSON.stringify(userInfo));
+          }
+
+          // Set cookie for this domain
+          const cookieOptions = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+          document.cookie = cookieOptions;
+
+          // Dispatch storage event for any local listeners
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: 'token',
+            newValue: token,
+            storageArea: localStorage
+          }));
+        }
+      });
+
+      console.log(`[TOKEN SYNC] BroadcastChannel listener set up for ${serviceName}`);
+    } catch (error) {
+      console.warn(`[TOKEN SYNC] Failed to set up BroadcastChannel for ${serviceName}:`, error);
+    }
+  });
+
+  // Listen for postMessage from other origins (iframes)
+  window.addEventListener('message', (event) => {
+    // Verify origin is from one of our microservices
+    const isValidOrigin = Object.values(MICROSERVICE_CONFIG).includes(event.origin);
+
+    if (!isValidOrigin) return;
+
+    const { type, token, timestamp, service } = event.data;
+
+    if (type === 'AUTH_TOKEN_UPDATE' && token) {
+      console.log(`[TOKEN SYNC] Received token update from ${service || event.origin} via postMessage`);
+
+      localStorage.setItem('token', token);
+      const cookieOptions = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+      document.cookie = cookieOptions;
+
+      // Dispatch storage event for local listeners
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'token',
+        newValue: token,
+        storageArea: localStorage
+      }));
+    } else if (type === 'AUTH_TOKEN_SYNC' && token) {
+      console.log(`[TOKEN SYNC] Received token sync from ${service || event.origin} via postMessage`);
+
+      localStorage.setItem('token', token);
+      const cookieOptions = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+      document.cookie = cookieOptions;
+    }
+  });
+
+  console.log('[TOKEN SYNC] Cross-service token synchronization initialized successfully');
+};
+
+// Auto-initialize token sync when this module is loaded
+if (typeof window !== 'undefined') {
+  // Initialize after a short delay to ensure DOM is ready
+  setTimeout(initializeCrossServiceTokenSync, 100);
+}
 
 export default api;
