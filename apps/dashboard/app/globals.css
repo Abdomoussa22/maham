@@ -7,3 +7,11 @@
     border-color: hsl(var(--border));
   }
 }
+
+/* Modal fullscreen inside iframe */
+[data-portal-root="modal"],
+.maham-portal,
+.maham-modal-root {
+  position: fixed !important;
+  inset: 0 !important;
+}

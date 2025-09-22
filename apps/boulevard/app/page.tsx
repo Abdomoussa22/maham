@@ -30,19 +30,13 @@ export default function Page() {
         {
           label: "Zone Management",
           content: (
-             <ZoneManagement />
+            <ZoneManagement />
           ),
         },
         {
           label: "Shope Management",
           content: (
-           <ShopManagement />
-          ),
-        },
-        {
-          label: "Public Showcase Manager",
-          content: (
-            <PublicShowcaseManager />
+            <ShopManagement />
           ),
         },
       ],
@@ -57,7 +51,7 @@ export default function Page() {
         {
           label: "Analytics & Reports",
           content: (
-           <AnalyticsReports />
+            <AnalyticsReports />
           ),
         },
         {
@@ -75,25 +69,25 @@ export default function Page() {
         {
           label: "Customer Management",
           content: (
-          <CustomerManagement />
+            <CustomerManagement />
           ),
         },
         {
           label: "Compliance & Documents",
           content: (
-             <ComplianceDocuments />
+            <ComplianceDocuments />
           ),
         },
         {
           label: "Team Performance",
           content: (
-           <TeamPerformance />
+            <TeamPerformance />
           ),
         },
         {
           label: "Meeting Schedule",
           content: (
-           <MeetingSchedule />
+            <MeetingSchedule />
           ),
         },
       ],
@@ -109,7 +103,7 @@ export default function Page() {
         {
           label: "Rental Agreements",
           content: (
-           <RentalAgreements />
+            <RentalAgreements />
           ),
         },
         {
@@ -121,13 +115,13 @@ export default function Page() {
         {
           label: "Partner Contracts",
           content: (
-           <PartnerContracts />
+            <PartnerContracts />
           ),
         },
         {
           label: "Public Showcase Manager",
           content: (
-           <PublicShowcaseManager />
+            <PublicShowcaseManager />
           ),
         },
       ],
@@ -142,7 +136,7 @@ export default function Page() {
         {
           label: "Operations Planning",
           content: (
-          <OperationsPlanning />
+            <OperationsPlanning />
           ),
         },
         {
@@ -154,7 +148,7 @@ export default function Page() {
         {
           label: "Stage Management",
           content: (
-           <StageManagement />
+            <StageManagement />
           ),
         },
       ],

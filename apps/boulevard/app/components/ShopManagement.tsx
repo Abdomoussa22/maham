@@ -18,10 +18,23 @@ import {
   Search,
   MapPin,
   Store,
-  Filter,
   ImagePlus,
   X,
 } from "lucide-react";
+
+// ---- util: يطبع أي استجابة Array مهما كان شكلها
+function toArray<T = any>(input: any): T[] {
+  const candidates = [
+    input,
+    input?.data,
+    input?.data?.items,
+    input?.items,
+    input?.results,
+    input?.payload,
+  ];
+  for (const c of candidates) if (Array.isArray(c)) return c as T[];
+  return [];
+}
 
 export default function ShopManagement() {
   const [shops, setShops] = useState<BlvBoulevardShop[]>([]);
@@ -81,10 +94,10 @@ export default function ShopManagement() {
         boulevardApi.categories.getAll(),
         boulevardApi.statuses.getAll(),
       ]);
-      setShops((shopsRes as any).data ?? shopsRes ?? []);
-      setZones((zonesRes as any).data ?? zonesRes ?? []);
-      setCategories((categoriesRes as any).data ?? categoriesRes ?? []);
-      setStatuses((statusesRes as any).data ?? statusesRes ?? []);
+      setShops(toArray<BlvBoulevardShop>(shopsRes));
+      setZones(toArray<BlvBoulevardSeasonZone>(zonesRes));
+      setCategories(toArray<BlvBoulevardShopCategory>(categoriesRes));
+      setStatuses(toArray<BlvBoulevardShopStatus>(statusesRes));
     } catch (err: any) {
       setError("Failed to load data");
       toast.error({ title: "Load failed", description: err?.message ?? "" });
@@ -129,8 +142,6 @@ export default function ShopManagement() {
   async function submitForm(e?: React.FormEvent) {
     e?.preventDefault?.();
     try {
-      // مبدئياً نرسل JSON فقط (الصورة معاينة محلياً). لو APIك يدعم Multipart،
-      // شوف الملاحظة أسفل الكود.
       if (openEdit) {
         await boulevardApi.shops.update(openEdit.id, formData);
         toast.success("Shop updated");
@@ -152,7 +163,6 @@ export default function ShopManagement() {
   async function confirmDelete() {
     if (!openDelete) return;
     try {
-      // لو API الحذف يستقبل مصفوفة IDs: استبدل السطر التالي بـ shops.delete([id])
       await boulevardApi.shops.delete(openDelete.id as any);
       toast.success("Shop deleted");
       setOpenDelete(null);
@@ -164,8 +174,9 @@ export default function ShopManagement() {
     }
   }
 
-  // derived
-  const filteredShops = shops.filter((s) => {
+  // derived (بحارس يضمن Array)
+  const shopsList = Array.isArray(shops) ? shops : [];
+  const filteredShops = shopsList.filter((s) => {
     const text = `${s.shop_name} ${s.shop_description ?? ""} ${s.owner_name ?? ""}`.toLowerCase();
     const okText = !query || text.includes(query.toLowerCase());
     const okZone = zoneFilter === "all" || s.zone_id === Number(zoneFilter);

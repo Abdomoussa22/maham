@@ -3,7 +3,17 @@
 @tailwind components;
 @tailwind utilities;
 @layer base {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     border-color: hsl(var(--border));
+    scroll-behavior: smooth;
   }
+}
+/* Modal fullscreen inside iframe */
+[data-portal-root="modal"],
+.maham-portal,
+.maham-modal-root {
+  position: fixed !important;
+  inset: 0 !important;
 }
